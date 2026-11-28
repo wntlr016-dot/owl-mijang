@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from render import chrome, check as schema_check, slide_count  # noqa: E402
 
 MINUS = "-−▼"
-REQUIRED = {"us": ["나스닥", "S&P500", "다우"], "kr": ["코스피", "코스닥"]}
+REQUIRED = {"us": ["나스닥", "S&P500", "다우"], "kr": ["코스피", "코스닥"], "wk": []}
 FLOW_KEYS = ("외국인", "기관", "개인")
 
 
@@ -100,7 +100,7 @@ def check_numbers(d, indep=None):
     mk = d.get("market", "us")
     if not td or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", td):
         E.append('trade_date(YYYY-MM-DD)가 없음')
-    if not facts:
+    if not facts and mk != "wk":
         E.append("facts가 비어 있음 — 모든 숫자의 출처를 facts에 기록해야 함")
         return E, W
     byname = {}
@@ -150,7 +150,7 @@ def check_numbers(d, indep=None):
                     E.append(f"[{nm}] 계산 불일치: ({f['close']}-{f['prev']})/{f['prev']} = {calc:+.2f}% ≠ {f['chg']}")
 
     # 2) 지수 바·지수 카드가 facts와 같은지
-    for seg in [s.strip() for s in d.get("ticker", "").split("|") if s.strip()]:
+    for seg in ([] if mk == "wk" else [s.strip() for s in d.get("ticker", "").split("|") if s.strip()]):
         nm, _, val = seg.rpartition(" ")
         f = byname.get(nm.strip())
         if not f:
@@ -223,7 +223,7 @@ def check_numbers(d, indep=None):
         if p and p[0] == "pct" and "야선" not in seg:
             vals.append(p[1])
     pos, neg = sum(v > 0 for v in vals), sum(v < 0 for v in vals)
-    th = d.get("theme")
+    th = d.get("theme") if mk != "wk" else None
     if th == "bull" and neg > pos:
         E.append(f"테마 bull인데 지수 바는 하락이 많음({vals})")
     if th == "bear" and pos > neg:

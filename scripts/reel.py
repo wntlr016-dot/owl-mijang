@@ -66,9 +66,9 @@ def main(path, out=None):
     kr = d.get("market") == "kr"
     html = (FRAME_HTML.replace("__BG__", bg).replace("__P__", P).replace("__N__", str(n))
             .replace("__BW__", str(min(110, (760 - 10 * (n - 1)) // n)))
-            .replace("__CHIP__", f"밤새미의 1분 {'국장' if kr else '미장'} · {d['date']}")
+            .replace("__CHIP__", f"밤새미의 주말 브리핑 · {d['date']}" if d.get("market") == "wk" else f"밤새미의 1분 {'국장' if kr else '미장'} · {d['date']}")
             .replace("__HOOK__", hook_html(d))
-            .replace("__END__", "오늘의 국장 지수" if kr else "오늘의 지수 정리"))
+            .replace("__END__", "이번 주 일정" if d.get("market") == "wk" else ("오늘의 국장 지수" if kr else "오늘의 지수 정리")))
     shutil.copytree(os.path.join(rdir, "fonts"), os.path.join(tmp, "fonts"))
     open(os.path.join(tmp, "frame.html"), "w", encoding="utf-8").write(html)
 

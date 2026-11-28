@@ -6,7 +6,9 @@ export const FONT = "'Jua', 'Noto Sans KR', sans-serif";
 
 export const themeFor = (key, market) => {
   const t = THEMES[key] || THEMES.flat;
-  return market === "kr" ? { ...t, chip: `퇴근길 국장 · ${t.name.replace("장", "")}`, dusk: true } : t;
+  if (market === "kr") return { ...t, chip: `퇴근길 국장 · ${t.name.replace("장", "")}`, dusk: true };
+  if (market === "wk") return { ...t, chip: "월요일 · 주말 브리핑" };
+  return t;
 };
 export const THEMES = {
   bull: { key: "bull", name: "상승장", bg: "#FFF0F0", point: "#E53935", chip: "상승장 브리핑", trend: "up" },
@@ -580,7 +582,7 @@ const chgColor = (v) => (/^[-−▼]/.test(v) ? "#1E88E5" : /^[+▲]/.test(v) ? 
 
 export function layoutCard(kind, card, theme, idx, total, asof) {
   const texts = [], rects = [], lines = [];
-  const chip = kind === "numbers" ? "지수 정리" : "오늘 일정";
+  const chip = kind === "numbers" ? "지수 정리" : /이번 주/.test(card.title || "") ? "이번 주 일정" : "오늘 일정";
   const chipW = est(chip, 28) + 52;
   texts.push({ t: chip, x: 56 + chipW / 2, y: 74, fs: 28, fill: "#fff" });
   const pg = `${idx + 1}/${total}`, pgW = est(pg, 30) + 48;
