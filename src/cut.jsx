@@ -212,12 +212,12 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
     chars.forEach((c) => {
       if (c.blur) return;
       const cx = c.x + 250 * c.s, foot = c.y + 540 * c.s;
-      c.s *= angle === "high" ? 0.8 : 1.1;
+      c.s = angle === "high" ? Math.max(c.s * 0.8, 0.66) : c.s * 1.1;
       c.x = cx - 250 * c.s;
       c.y = angle === "high" ? foot - 540 * c.s + 30 : Math.min(foot + 40, 1250) - 540 * c.s;
     });
   }
-  const rot = angle === "dutch" ? -6 : 0;
+  const rot = angle === "dutch" ? -8 : 0;
   const mood = cut.mood || null;   // gloom(우울 세로줄) / sparkle(반짝반짝) / shock(번개 충격)
   if (cut.sfx) {
     const c = chars[chars.length - 1] || chars[0];
@@ -499,6 +499,12 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         <g transform={rot}>
           {bgKind === "none" && !special && <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />}
           {special ? null : bgKind === "none" ? <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" /> : <Backdrop kind={bgKind} P={P} />}
+          {lay.rot !== 0 && bgKind === "none" && (<g opacity="0.35">
+            <rect x={-300} y={1040} width={W + 600} height={500} fill={P} opacity="0.18" />
+            <path d={`M-300 1040 L${W + 300} 1040`} stroke={INK} strokeWidth="6" />
+            {[-200, 0, 200, 400, 600, 800, 1000, 1200].map((x) => <path key={x} d={`M${x} 1040 L${x + (x - W / 2) * 0.6} 1400`} stroke={INK} strokeWidth="3" opacity="0.5" />)}
+            {[160, 320, 480, 640, 800, 960].map((x) => <rect key={"w" + x} x={x - 50} y={300} width={100} height={150} rx={10} fill="#fff" stroke={INK} strokeWidth="4" opacity="0.6" />)}
+          </g>)}
           {(lay.shot === "medium" || lay.shot === "full") && !lay.mood && <ellipse cx={W / 2} cy={1196} rx={cut.cast === "both" ? 460 : 300} ry={24} fill={P} opacity="0.13" />}
         </g>
       </>}
