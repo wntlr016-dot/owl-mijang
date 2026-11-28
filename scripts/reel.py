@@ -11,6 +11,7 @@
 """
 import json, os, subprocess, sys, shutil, tempfile
 
+NO_SFX = False
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from render import chrome, check, slide_count  # noqa: E402
@@ -72,7 +73,7 @@ def main(path, out=None):
     shutil.copytree(os.path.join(rdir, "fonts"), os.path.join(tmp, "fonts"))
     open(os.path.join(tmp, "frame.html"), "w", encoding="utf-8").write(html)
 
-    inputs, fc, durs, trans = [], [], [], []
+    inputs, fc, durs, trans, cev = [], [], [], [], []
     k = 0
 
     def add(png, dur):
@@ -173,6 +174,18 @@ def main(path, out=None):
             chain.append(f"[{last}]format=rgba,scale={CW}:{CH}[cut{i}];[{fi}][cut{i}]overlay={CX}:{CY},format=yuv420p,settb=1/{FPS},setpts=N/{FPS}/TB[s{i}]")
             fc.extend(chain)
             # 전환: 클로즈업으로는 딱 끊어 붙이기(스매시 컷), 침묵 컷으로는 페이드, 나머지는 밀기
+            ev = []
+            if c.get("note"): ev.append((0.12, "swish", 0.5))
+            if sh == "phone": ev += [(0.0, "slideup", 0.7), (0.5, "notify", 0.8)]
+            if sh == "close": ev.append((0.0, "thud", 1.0))
+            if c.get("mood") == "sparkle": ev.append((0.2, "sparkle", 0.7))
+            for j, w in enumerate(talk):
+                at = 0.6 if sh == "phone" else (OWL_AT if j == 0 else KIM_AT)
+                style = c[w].get("bubble", "say")
+                ev.append((at, {"shout": "boing", "think": "mong", "whisper": "shh"}.get(style, "pop"), 0.9 if style == "shout" else 0.6))
+            if c.get("sfx"):
+                ev.append((1.0 if silent else 0.6, "drop", 0.8))
+            cev.append(ev)
             trans.append("hard" if sh == "close" else ("fade" if silent else "slideleft"))
         else:  # 정보 카드: 천천히 확대
             dur = T_CARD
@@ -182,10 +195,12 @@ def main(path, out=None):
             fc.append(f"[{ci}]scale=1920:2400,zoompan=z='1+0.03*on/{N}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={CW}x{CH}:fps={FPS}[cut{i}];"
                       f"[{fi}][cut{i}]overlay={CX}:{CY},format=yuv420p,settb=1/{FPS},setpts=N/{FPS}/TB[s{i}]")
             trans.append("slideleft")
+            cev.append([(0.3, "ding", 0.8)])
         durs.append(dur)
 
     prev, off = "s0", 0.0
     total = durs[0]
+    starts = [0.0]
     for i in range(1, n):
         kind = trans[i]
         xf = 0.04 if kind == "hard" else XF
@@ -193,12 +208,29 @@ def main(path, out=None):
         off = total - xf
         fc.append(f"[{prev}][s{i}]xfade=transition={tr}:duration={xf}:offset={off:.2f}[x{i}]"); prev = f"x{i}"
         total = off + durs[i]
+        starts.append(off)
     out = out or os.path.join(ROOT, "posts", d["id"], "reel.mp4")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     part = out[:-4] + ".part.mp4"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc), "-map", f"[{prev}]",
                     "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", str(FPS),
                     "-movflags", "+faststart", part], check=True)
+    # 효과음 입히기(합성 효과음, 저작권 걱정 없음). --no-sfx 로 끌 수 있음
+    if not NO_SFX:
+        from sfx import mix
+        events = []
+        for i, st in enumerate(starts):
+            for t, name, g in cev[i]:
+                events.append((st + t, name, g))
+            if i > 0 and trans[i] == "slideleft":
+                events.append((st - 0.05, "swish", 0.35))
+        wav = out[:-4] + ".sfx.wav"
+        mix(events, total, wav)
+        part2 = out[:-4] + ".part2.mp4"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", part, "-i", wav, "-map", "0:v", "-map", "1:a",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", part2], check=True)
+        os.replace(part2, part)
+        os.remove(wav)
     os.replace(part, out)
     shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"reel": out, "seconds": round(total, 1)}, ensure_ascii=False))
@@ -207,4 +239,5 @@ def main(path, out=None):
 if __name__ == "__main__":
     a = sys.argv[1:]
     o = a[a.index("--out") + 1] if "--out" in a else None
+    NO_SFX = "--no-sfx" in a
     main(a[0] if a else "today.json", o)
