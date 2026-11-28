@@ -269,6 +269,74 @@ const OwlCheeks = ({ big }) => (
   </g>
 );
 
+
+/* ---------- 밤새미 옆모습·뒷모습 (조립식) ----------
+   OwlSide: eye(open·happy·shock·teary·tired) / beak(closed·open) / wing(down·up·point) / droop / extra
+   OwlBack: wing(down·wave) / slump / extra                                                   */
+const OwlWingSide = ({ type }) => {
+  const t = type === "up" ? "translate(196 310) rotate(150) scale(1.25)" : type === "point" ? "translate(262 404) rotate(-100) scale(1.2)" : "translate(214 292) rotate(-14) scale(1.3)";
+  return (
+    <g transform={t}>
+      <path d={LEAF} fill={OWL.wing} {...L} strokeWidth={4} />
+      <path d="M-6 44 Q2 66 -8 92" stroke={INK} strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.45} />
+    </g>
+  );
+};
+function OwlSide({ eye = "open", beak = "closed", wing = "down", droop, extra }) {
+  const ex = 352, ey = 282;
+  return (
+    <g>
+      <path d={droop ? "M196 176 L150 120 L252 148 Z" : "M196 176 L172 92 L252 148 Z"} fill={OWL.body} {...L} />
+      <ellipse cx={226} cy={528} rx={27} ry={14} fill={OWL.beak} {...L} />
+      <ellipse cx={282} cy={530} rx={27} ry={14} fill={OWL.beak} {...L} />
+      <path d="M118 420 L74 474 L140 466 Z" fill={OWL.wing} {...L} />
+      <path d="M240 134 C 342 132 402 230 400 340 C 398 452 332 524 240 523 C 148 524 88 452 86 340 C 84 230 138 134 240 134 Z" fill={OWL.body} {...L} />
+      <path d="M306 330 C 366 344 386 420 366 470 C 348 508 306 518 276 516 C 304 470 314 400 306 330 Z" fill={OWL.belly} {...L} strokeWidth={4} />
+      {[[332, 400], [348, 448], [318, 470]].map(([x, y], i) => (
+        <path key={i} d={`M${x - 10} ${y - 4} Q${x} ${y + 7} ${x + 10} ${y - 4}`} fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" opacity={0.5} />
+      ))}
+      <path d="M332 222 C 404 224 414 330 366 352 C 324 366 298 334 298 292 C 298 254 308 224 332 222 Z" fill={OWL.face} {...L} />
+      <path d="M320 318 Q350 340 380 318" fill="none" stroke={OWL.dc} strokeWidth={eye === "tired" ? 10 : 8} strokeLinecap="round" opacity={0.7} />
+      {eye === "open" && (<><circle cx={ex} cy={ey} r={30} fill="#fff" {...L} /><circle cx={ex + 10} cy={ey + 2} r={13} fill={INK} /><circle cx={ex + 5} cy={ey - 4} r={4.5} fill="#fff" /></>)}
+      {eye === "happy" && <path d={`M${ex - 26} ${ey + 8} Q${ex} ${ey - 22} ${ex + 26} ${ey + 8}`} {...LN} strokeWidth={7} />}
+      {eye === "shock" && (<><circle cx={ex} cy={ey} r={36} fill="#fff" {...L} /><circle cx={ex + 6} cy={ey} r={6} fill={INK} /></>)}
+      {eye === "teary" && (<><circle cx={ex} cy={ey} r={28} fill="#fff" {...L} /><circle cx={ex + 8} cy={ey + 4} r={14} fill={INK} /><circle cx={ex + 3} cy={ey - 2} r={5} fill="#fff" /><path d={`M${ex - 8} ${ey + 30} Q${ex - 12} ${ey + 60} ${ex - 4} ${ey + 76}`} stroke="#8FD0FF" strokeWidth={8} fill="none" strokeLinecap="round" /></>)}
+      {eye === "tired" && (<><circle cx={ex} cy={ey} r={30} fill="#fff" {...L} /><circle cx={ex + 10} cy={ey + 8} r={12} fill={INK} /><path d={`M${ex - 32} ${ey - 2} Q${ex} ${ey - 8} ${ex + 32} ${ey - 2} L${ex + 30} ${ey - 26} Q${ex} ${ey - 40} ${ex - 30} ${ey - 26} Z`} fill={OWL.face} {...L} strokeWidth={4} /></>)}
+      <ellipse cx={334} cy={340} rx={18} ry={10} fill="#FFB3C7" opacity={0.75} />
+      {beak === "open"
+        ? (<><path d="M394 296 L434 306 L396 314 Z" fill={OWL.beak} {...L} strokeWidth={4} /><path d="M396 318 L428 326 L394 336 Z" fill={OWL.beak} {...L} strokeWidth={4} /></>)
+        : <path d="M394 298 L432 314 L392 330 Z" fill={OWL.beak} {...L} strokeWidth={4} />}
+      <OwlWingSide type={wing} />
+      {extra}
+    </g>
+  );
+}
+function OwlBack({ wing = "down", slump, extra }) {
+  return (
+    <g transform={slump ? "translate(0 14)" : undefined}>
+      <ellipse cx={208} cy={530} rx={27} ry={14} fill={OWL.beak} {...L} />
+      <ellipse cx={292} cy={530} rx={27} ry={14} fill={OWL.beak} {...L} />
+      <path d={slump ? "M158 184 L112 132 L210 150 Z" : "M158 184 L130 102 L210 150 Z"} fill={OWL.body} {...L} />
+      <path d={slump ? "M342 184 L388 132 L290 150 Z" : "M342 184 L370 102 L290 150 Z"} fill={OWL.body} {...L} />
+      <path d="M250 134 C 362 132 430 230 428 340 C 426 452 350 524 250 523 C 150 524 74 452 72 340 C 70 230 138 132 250 134 Z" fill={OWL.body} {...L} />
+      <path d="M214 506 L250 552 L286 506 Z" fill={OWL.wing} {...L} />
+      {[[250, 196], [222, 226], [278, 226], [250, 252]].map(([x, y], i) => (
+        <path key={i} d={`M${x - 14} ${y - 6} Q${x} ${y + 8} ${x + 14} ${y - 6}`} fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" opacity={0.35} />
+      ))}
+      <g transform="translate(212 292) rotate(-6) scale(1.35)">
+        <path d={LEAF} fill={OWL.wing} {...L} strokeWidth={4} />
+        <path d="M-6 44 Q2 66 -8 92" stroke={INK} strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.45} />
+      </g>
+      <g transform={wing === "wave" ? "translate(330 250) rotate(-140) scale(-1.3 1.3)" : "translate(288 292) rotate(6) scale(-1.35 1.35)"}>
+        <path d={LEAF} fill={OWL.wing} {...L} strokeWidth={4} />
+        <path d="M-6 44 Q2 66 -8 92" stroke={INK} strokeWidth={3} fill="none" strokeLinecap="round" opacity={0.45} />
+      </g>
+      {wing === "wave" && <path d="M432 150 Q446 130 440 110 M456 176 Q474 164 478 144" {...LN} strokeWidth={5} opacity={0.6} />}
+      {extra}
+    </g>
+  );
+}
+
 export function Owl({ pose, accent, trend = "up" }) {
   const face = (eyes, beak, opts = {}) => (
     <>
@@ -499,6 +567,15 @@ export function Owl({ pose, accent, trend = "up" }) {
           <path d="M520 260 q10 -8 20 0 M545 250 q10 -8 20 0" fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" opacity={0.6} />
         </g>
       );
+    case "side": return <OwlSide eye="open" beak="closed" wing="down" />;
+    case "side_talk": return <OwlSide eye="open" beak="open" wing="point" />;
+    case "side_happy": return <OwlSide eye="happy" beak="open" wing="up" extra={<><Sparkle x={420} y={180} s={0.8} /><Sparkle x={150} y={150} s={0.6} /></>} />;
+    case "side_shock": return <OwlSide eye="shock" beak="open" wing="up" extra={<><Sweat x={300} y={170} s={0.8} /><path d="M420 200 L450 180 M430 240 L466 238" {...LN} strokeWidth={6} /></>} />;
+    case "side_sad": return <OwlSide eye="teary" beak="closed" wing="down" droop extra={<Sweat x={300} y={180} s={0.7} />} />;
+    case "side_tired": return <OwlSide eye="tired" beak="closed" wing="down" extra={<><Zz x={420} y={150} /><Zz x={456} y={104} s={0.7} /></>} />;
+    case "back": return <OwlBack wing="down" />;
+    case "back_wave": return <OwlBack wing="wave" />;
+    case "back_slump": return <OwlBack wing="down" slump />;
     default: // explain
       return (
         <g>
@@ -682,6 +759,83 @@ const KimBody = ({ accent }) => (
     </g>
   </g>
 );
+
+
+/* ---------- 김출근 옆모습·뒷모습 (조립식) ----------
+   KimSide: eye(dot·happy·wide·teary·blank) / mouth(flat·open·smile·wail) / arm(down·phone·point·scratch·fist) / ant(normal·up·droop) / extra
+   KimBack: arms(down·phone) / ant(normal·up·droop) / slump / extra                                         */
+const SIDE_ANT = {
+  normal: [["M240 118 C 234 80 246 56 262 44", 264, 42], ["M282 116 C 292 84 310 68 330 60", 332, 58]],
+  up: [["M240 118 C 238 80 242 50 246 26", 246, 22], ["M282 116 C 290 80 300 54 310 32", 312, 28]],
+  droop: [["M240 118 C 226 90 196 90 182 108", 180, 112], ["M282 116 C 300 90 334 92 348 112", 350, 116]],
+};
+function KimSide({ eye = "dot", mouth = "flat", arm = "down", ant = "normal", accent, trend, extra }) {
+  const ex = 324, ey = 240;
+  return (
+    <g>
+      <ellipse cx={128} cy={468} rx={58} ry={46} fill={ANT.dark} {...L} />
+      <path d="M108 432 Q100 470 108 508 M140 426 Q132 470 140 512" {...LN} strokeWidth={4} opacity={0.45} />
+      <Limb d="M232 362 Q212 420 214 466" hx={214} hy={470} w={14} />
+      <rect x={212} y={486} width={42} height={54} rx={16} fill={ANT.pants} {...L} />
+      <rect x={262} y={486} width={42} height={54} rx={16} fill={ANT.pants} {...L} />
+      <ellipse cx={242} cy={544} rx={33} ry={14} fill="#3E3434" {...L} />
+      <ellipse cx={292} cy={544} rx={33} ry={14} fill="#3E3434" {...L} />
+      <path d="M196 330 Q258 318 312 330 L330 498 Q258 514 184 498 Z" fill={ANT.shirt} {...L} />
+      <path d="M296 334 L304 420" fill="none" stroke={ANT.lan} strokeWidth={8} strokeLinecap="round" />
+      <rect x={292} y={418} width={26} height={44} rx={6} fill="#fff" {...L} strokeWidth={4} />
+      {SIDE_ANT[ant].map(([d, x, y], i) => (
+        <g key={i}><path d={d} {...LN} /><circle cx={x} cy={y} r={13} fill={ANT.dark} {...L} strokeWidth={4} /></g>
+      ))}
+      <ellipse cx={262} cy={228} rx={114} ry={114} fill={ANT.skin} {...L} />
+      <path d="M150 236 C 136 150 186 108 250 110 C 304 104 354 130 362 172 C 332 160 300 158 272 168 C 250 160 226 168 212 192 C 196 220 176 246 150 236 Z" fill={ANT.hair} {...L} />
+      <path d="M186 132 C 174 110 160 112 152 120 M232 112 C 228 90 240 80 254 84" {...LN} />
+      <path d={eye === "teary" ? "M304 198 L336 206" : eye === "wide" ? "M304 192 L336 188" : "M304 204 L336 200"} {...LN} strokeWidth={6} />
+      {eye === "dot" && (<><circle cx={ex} cy={ey} r={12} fill={INK} /><circle cx={ex - 4} cy={ey - 5} r={4} fill="#fff" /></>)}
+      {eye === "happy" && <path d={`M${ex - 16} ${ey + 6} Q${ex} ${ey - 16} ${ex + 16} ${ey + 6}`} {...LN} strokeWidth={6} />}
+      {eye === "wide" && (<><circle cx={ex} cy={ey} r={22} fill="#fff" {...L} /><circle cx={ex + 6} cy={ey} r={7} fill={INK} /></>)}
+      {eye === "teary" && (<><circle cx={ex} cy={ey} r={13} fill={INK} /><circle cx={ex - 4} cy={ey - 5} r={5} fill="#fff" /><path d={`M${ex - 4} ${ey + 16} Q${ex - 8} ${ey + 60} ${ex} ${ey + 96}`} stroke="#8FD0FF" strokeWidth={10} fill="none" strokeLinecap="round" /></>)}
+      {eye === "blank" && <circle cx={ex} cy={ey} r={9} fill="none" stroke={INK} strokeWidth={4} />}
+      <ellipse cx={294} cy={278} rx={18} ry={10} fill="#FFA7A7" opacity={0.7} />
+      {mouth === "flat" && <path d="M324 292 Q334 300 344 290" {...LN} strokeWidth={5} />}
+      {mouth === "smile" && <path d="M318 286 Q334 306 350 286" {...LN} strokeWidth={6} />}
+      {mouth === "open" && <ellipse cx={334} cy={294} rx={12} ry={15} fill="#7A2E2E" {...L} strokeWidth={4} />}
+      {mouth === "wail" && <path d="M318 284 Q336 272 352 286 Q348 318 330 316 Q316 310 318 284 Z" fill="#7A2E2E" {...L} strokeWidth={4} />}
+      {arm === "down" && <Limb d="M298 362 Q318 420 316 466" hx={316} hy={470} w={14} />}
+      {arm === "phone" && (<><Phone x={396} y={292} r={-14} s={0.62} accent={accent} trend={trend} /><Limb d="M300 366 Q352 382 376 322" hx={378} hy={318} w={14} /></>)}
+      {arm === "point" && <Limb d="M300 366 Q360 380 420 352" hx={424} hy={350} w={14} />}
+      {arm === "scratch" && <Limb d="M232 362 Q150 300 168 150" hx={168} hy={146} w={14} />}
+      {arm === "fist" && <Limb d="M300 366 Q390 350 404 240" hx={406} hy={234} w={14} />}
+      {extra}
+    </g>
+  );
+}
+function KimBack({ arms = "down", ant = "normal", slump, accent, trend, extra }) {
+  return (
+    <g>
+      <Antennae type={ant} />
+      <rect x={188} y={486} width={42} height={54} rx={16} fill={ANT.pants} {...L} />
+      <rect x={270} y={486} width={42} height={54} rx={16} fill={ANT.pants} {...L} />
+      <ellipse cx={206} cy={544} rx={31} ry={14} fill="#3E3434" {...L} />
+      <ellipse cx={294} cy={544} rx={31} ry={14} fill="#3E3434" {...L} />
+      <Limb d="M176 350 Q150 410 148 462" hx={148} hy={466} w={14} />
+      {arms === "phone"
+        ? (<><Phone x={392} y={250} r={14} s={0.62} accent={accent} trend={trend} /><Limb d="M324 350 Q380 340 380 280" hx={380} hy={276} w={14} /></>)
+        : <Limb d="M324 350 Q350 410 352 462" hx={352} hy={466} w={14} />}
+      <path d="M178 330 Q250 318 322 330 L344 498 Q250 516 156 498 Z" fill={ANT.shirt} {...L} />
+      <path d="M214 332 Q250 346 286 332" {...LN} strokeWidth={4} />
+      <path d="M250 346 L250 420" stroke={INK} strokeWidth={3} opacity={0.2} />
+      <ellipse cx={250} cy={470} rx={64} ry={48} fill={ANT.dark} {...L} />
+      <path d="M222 438 Q214 470 222 502 M278 438 Q286 470 278 502" {...LN} strokeWidth={4} opacity={0.45} />
+      <g transform={slump ? "translate(0 26)" : undefined}>
+        <ellipse cx={250} cy={228} rx={124} ry={114} fill={ANT.skin} {...L} />
+        <path d="M128 232 C 118 140 180 96 250 96 C 320 96 382 140 372 232 C 360 288 320 306 250 306 C 180 306 140 288 128 232 Z" fill={ANT.hair} {...L} />
+        <path d="M190 150 Q206 132 222 150 M240 128 Q256 110 272 128 M290 156 Q306 138 322 156 M206 214 Q222 196 238 214 M262 214 Q278 196 294 214" {...LN} strokeWidth={4} opacity={0.55} />
+      </g>
+      {slump && <path d="M110 120 L110 190 M140 100 L140 170 M360 100 L360 170 M390 120 L390 190" stroke="#5B6B8C" strokeWidth={5} strokeLinecap="round" opacity={0.5} />}
+      {extra}
+    </g>
+  );
+}
 
 export function Kim({ pose, accent, trend = "down" }) {
   switch (pose) {
@@ -1014,6 +1168,16 @@ export function Kim({ pose, accent, trend = "down" }) {
           <Sweat x={400} y={250} s={0.8} />
         </g>
       );
+    case "side": return <KimSide eye="dot" mouth="flat" arm="down" accent={accent} trend={trend} />;
+    case "side_phone": return <KimSide eye="dot" mouth="flat" arm="phone" accent={accent} trend={trend} />;
+    case "side_talk": return <KimSide eye="dot" mouth="open" arm="point" accent={accent} trend={trend} />;
+    case "side_happy": return <KimSide eye="happy" mouth="smile" arm="fist" ant="up" accent={accent} trend={trend} extra={<Sparkle x={420} y={120} s={0.8} />} />;
+    case "side_shock": return <KimSide eye="wide" mouth="open" arm="down" ant="up" accent={accent} trend={trend} extra={<><Sweat x={196} y={150} s={0.8} /><path d="M400 170 L430 150 M410 210 L446 206" {...LN} strokeWidth={6} /></>} />;
+    case "side_sad": return <KimSide eye="teary" mouth="wail" arm="down" ant="droop" accent={accent} trend={trend} />;
+    case "side_scratch": return <KimSide eye="dot" mouth="flat" arm="scratch" accent={accent} trend={trend} extra={<QMark x={420} y={110} s={0.8} color={accent} />} />;
+    case "back": return <KimBack arms="down" ant="normal" accent={accent} trend={trend} />;
+    case "back_slump": return <KimBack arms="down" ant="droop" slump accent={accent} trend={trend} />;
+    case "back_phone": return <KimBack arms="phone" ant="normal" accent={accent} trend={trend} />;
     default: // question
       return (
         <g>
@@ -1053,6 +1217,15 @@ export const OWL_POSES = [
   ["laptop", "노트북 앞 밤샘"],
   ["umbrella", "우산 쓰고 비 맞기"],
   ["pat", "토닥토닥 위로"],
+  ["side", "옆모습 · 기본"],
+  ["side_talk", "옆모습 · 말하며 가리키기"],
+  ["side_happy", "옆모습 · 웃음"],
+  ["side_shock", "옆모습 · 깜짝"],
+  ["side_sad", "옆모습 · 시무룩 눈물"],
+  ["side_tired", "옆모습 · 졸림"],
+  ["back", "뒷모습 · 기본"],
+  ["back_wave", "뒷모습 · 날개 흔들기"],
+  ["back_slump", "뒷모습 · 축 처짐"],
 ];
 export const KIM_POSES = [
   ["bed_shock", "이불 속 폰 보고 충격"],
@@ -1071,4 +1244,14 @@ export const KIM_POSES = [
   ["shrug", "어깨 으쓱 체념"],
   ["nervous", "식은땀 억지웃음"],
   ["blanket_hide", "이불 뒤집어쓰고 숨기"],
+  ["side", "옆모습 · 기본"],
+  ["side_phone", "옆모습 · 휴대폰 들여다보기"],
+  ["side_talk", "옆모습 · 말하며 가리키기"],
+  ["side_happy", "옆모습 · 주먹 쥐고 환호"],
+  ["side_shock", "옆모습 · 깜짝"],
+  ["side_sad", "옆모습 · 엉엉"],
+  ["side_scratch", "옆모습 · 머리 긁적"],
+  ["back", "뒷모습 · 기본"],
+  ["back_slump", "뒷모습 · 축 처짐"],
+  ["back_phone", "뒷모습 · 휴대폰 보기"],
 ];

@@ -10,9 +10,9 @@ from PIL import Image
 
 REPO = "wntlr016-dot/owl-mijang"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OWL = {"explain","coffee","shock","celebrate","sigh","chart","news","sleepy","wink","dizzy","deadpan","facepalm","yawn","laptop","umbrella","pat"}
+OWL = {"explain","coffee","shock","celebrate","sigh","chart","news","sleepy","wink","dizzy","deadpan","facepalm","yawn","laptop","umbrella","pat","side","side_talk","side_happy","side_shock","side_sad","side_tired","back","back_wave","back_slump"}
 BGS = {"none","auto","subway","office","bedroom","cafe","rain","night_subway","dusk_street"}
-KIM = {"bed_shock","happy","crying","subway_blank","question","pray","angry","empty_wallet","office_peek","fire_buy","group_chat","lunch","card_bill","shrug","nervous","blanket_hide"}
+KIM = {"bed_shock","happy","crying","subway_blank","question","pray","angry","empty_wallet","office_peek","fire_buy","group_chat","lunch","card_bill","shrug","nervous","blanket_hide","side","side_phone","side_talk","side_happy","side_shock","side_sad","side_scratch","back","back_slump","back_phone"}
 
 def chrome():
     for c in ("google-chrome", "chromium", "chromium-browser"):
@@ -30,8 +30,8 @@ def check(d):
     for c in d["cuts"]:
         assert c["cast"] in ("owl","kim","both"), "cast"
         assert c.get("bg", "none") in BGS, f"bg 값: {c.get('bg')}"
-        assert c.get("shot", "medium") in ("full", "medium", "close", "ots", "phone"), f"shot 값: {c.get('shot')}"
-        assert c.get("shot") != "ots" or c["cast"] == "both", "ots(오버더숄더)는 cast both에서만"
+        assert c.get("shot", "medium") in ("full", "medium", "close", "ots", "phone", "facing"), f"shot 값: {c.get('shot')}"
+        assert c.get("shot") not in ("ots", "facing") or c["cast"] == "both", "ots·facing은 cast both에서만"
         assert c.get("focus", "owl") in ("owl", "kim"), "focus는 owl 또는 kim"
         for w in ("owl", "kim"):
             assert c[w].get("bubble", "say") in ("say", "shout", "think", "whisper"), f"bubble 값: {c[w].get('bubble')}"

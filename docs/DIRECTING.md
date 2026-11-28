@@ -19,7 +19,15 @@
 | close | 감정 폭발·펀치라인 | 한 캐릭터만(focus), 뒤에 집중선. 한 화 최대 1개 |
 | ots | 질문·대치 빌드업 | cast both, focus 캐릭터가 뒤쪽 중간 크기, 반대 캐릭터는 앞쪽 크게 흐리게. 앞쪽 캐릭터 대사는 비우는 게 좋음 |
 | phone | 휴대폰 화면 클로즈업 | "phone": {"title","big","sub"}. big에 그날 가장 놀라운 숫자. 오르면 빨강, 내리면 파랑 자동. 한 화 최대 1개 |
+| facing | 둘이 마주 보고 대화 | cast both. 두 캐릭터가 옆모습으로 마주 봄(김출근은 좌우 반전). 용어 설명·티키타카에 좋음. 예약 작업 지시의 shot 목록에 더해 허용 |
 - 같은 숏을 3컷 연속 쓰지 않기. 한 화에 최소 3종류.
+
+## 3-1. 옆모습·뒷모습
+- 표정 키: 밤새미 side, side_talk, side_happy, side_shock, side_sad, side_tired, back, back_wave, back_slump / 김출근 side, side_phone, side_talk, side_happy, side_shock, side_sad, side_scratch, back, back_slump, back_phone.
+- facing 컷은 정면 표정 키를 써도 자동으로 비슷한 옆모습으로 바뀜(예: crying→side_sad, happy→side_happy, 대사 있으면 side_talk). 원하는 옆모습이 있으면 side_* 를 직접 쓴다.
+- ots 컷의 앞쪽 캐릭터는 자동으로 뒷모습(back / back_slump / back_phone 등)으로 바뀜.
+- 뒷모습 엔딩: full 숏 + 장소 배경(dusk_street 등) + 두 캐릭터 back 계열 → 하루를 마무리하는 분위기. 한 화 최대 1번.
+- 옆·뒷모습은 표정 변화가 작으니 감정이 커야 하는 컷(펀치라인)은 정면 close를 쓴다.
 
 ## 4. 말풍선 — 캐릭터별 "bubble"
 - say(기본) / shout(뾰족: 외침·놀람·분노) / think(구름: 속마음, 독백 자폭) / whisper(점선: 혼잣말·속삭임)

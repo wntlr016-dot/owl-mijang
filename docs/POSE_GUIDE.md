@@ -51,3 +51,12 @@
 ## 장소 배경 (참고)
 컷마다 `"bg"`: none(기본) / subway 출근길 지하철 / office 사무실 / bedroom 새벽 침실 / cafe 카페 / rain 비 오는 거리 / auto(표정에 맞춰 자동).
 배경은 src/cut.jsx 의 Backdrop 에 있다. 새 배경을 만들 때도 연한 선화(투명도 낮게), 글자 없이, y 560~1200 영역 안에서만.
+
+
+## 옆모습·뒷모습 새 표정 만들기 (조립식)
+- 몸체를 새로 그리지 말고 조립 부품만 조합해서 switch에 case 추가:
+  - 밤새미: `<OwlSide eye="open|happy|shock|teary|tired" beak="closed|open" wing="down|up|point" droop extra={...} />`, `<OwlBack wing="down|wave" slump extra={...} />`
+  - 김출근: `<KimSide eye="dot|happy|wide|teary|blank" mouth="flat|open|smile|wail" arm="down|phone|point|scratch|fist" ant="normal|up|droop" accent={accent} trend={trend} extra={...} />`, `<KimBack arms="down|phone" ant="normal|up|droop" slump accent={accent} trend={trend} extra={...} />`
+- extra에는 기존 소품(Sweat, Sparkle, QMark, Zz, Coffee 등)을 넣는다. 키 이름은 side_xxx / back_xxx.
+- 옆모습은 오른쪽을 본다(왼쪽은 렌더러가 좌우 반전). 소품은 얼굴 앞(오른쪽)에 두고 얼굴을 가리지 않게.
+- OWL_POSES/KIM_POSES, scripts/render.py 의 OWL/KIM 집합에도 추가하고 preview_poses.py로 확인.

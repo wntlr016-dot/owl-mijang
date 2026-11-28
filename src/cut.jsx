@@ -63,6 +63,15 @@ export function bubblePath(x, y, w, h) {
   return `M${x + r} ${y} Q${cx} ${y - 7} ${x + w - r} ${y} Q${x + w} ${y} ${x + w} ${y + r} Q${x + w + 7} ${cy} ${x + w} ${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} Q${cx} ${y + h + 7} ${x + r} ${y + h} Q${x} ${y + h} ${x} ${y + h - r} Q${x - 7} ${cy} ${x} ${y + r} Q${x} ${y} ${x + r} ${y} Z`;
 }
 
+
+// 정면 표정 → 옆·뒷모습 자동 매핑(마주 보기·오버더숄더용). 대본에 side_*/back_* 를 직접 쓰면 그대로 씀
+const OWL_SIDE = { celebrate: "side_happy", wink: "side_happy", shock: "side_shock", dizzy: "side_shock", sigh: "side_sad", umbrella: "side_sad", facepalm: "side_sad", coffee: "side_tired", sleepy: "side_tired", yawn: "side_tired" };
+const KIM_SIDE = { happy: "side_happy", group_chat: "side_phone", office_peek: "side_phone", crying: "side_sad", empty_wallet: "side_sad", card_bill: "side_sad", nervous: "side_shock", bed_shock: "side_shock", angry: "side_shock", question: "side_scratch", shrug: "side_scratch" };
+const KIM_BACK = { crying: "back_slump", nervous: "back_slump", subway_blank: "back_slump", card_bill: "back_slump", empty_wallet: "back_slump", happy: "back_phone", group_chat: "back_phone", office_peek: "back_phone", bed_shock: "back_phone" };
+const OWL_BACK = { celebrate: "back_wave", wink: "back_wave", sigh: "back_slump", umbrella: "back_slump", facepalm: "back_slump" };
+export const toSide = (who, expr, talking) => (/^(side|back)/.test(expr) ? expr : (who === "owl" ? OWL_SIDE : KIM_SIDE)[expr] || (talking ? "side_talk" : "side"));
+export const toBack = (who, expr) => (/^back/.test(expr) ? expr : (who === "owl" ? OWL_BACK : KIM_BACK)[expr] || "back");
+
 /* ---------- 컷 레이아웃 (미리보기와 PNG가 같은 값을 씀) ---------- */
 export function layoutCut(cut, theme, ticker, idx, total, asof) {
   const texts = [];
@@ -119,6 +128,19 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
     phone = { x: px, y: top, w: pw, h: 1214 - top + 160, title: ph.title || "내 계좌", big: ph.big || "", sub: ph.sub || "", up: !/^[-−▼]/.test(String(ph.big || "").trim()), who };
     if (b) bubbles.push({ ...b, tip: [px + 40, top + 30] });
     focusPt = [px + pw / 2, top + 260];
+  } else if (shot === "facing" && cut.cast === "both") {
+    // 마주 보고 대화: 밤새미는 오른쪽을, 김출근은 왼쪽을 봄(옆모습)
+    const b1 = mkBubble("owl", cut.owl.line, 285, titleBottom + 36, 390, [44, 40, 36, 32], 4, 280, 480);
+    const b2 = mkBubble("kim", cut.kim.line, 795, titleBottom + 84, 390, [44, 40, 36, 32], 4, 280, 480);
+    const bottom = Math.max(b1 ? b1.y + b1.h : 0, b2 ? b2.y + b2.h : 0);
+    const y = Math.max(690, bottom + 40 - 96);
+    const s = Math.min(0.9, (1206 - y) / 556);
+    const owlSide = toSide("owl", cut.owl.expr, !!String(cut.owl.line || "").trim());
+    const kimSide = toSide("kim", cut.kim.expr, !!String(cut.kim.line || "").trim());
+    chars.push({ who: "owl", expr: owlSide, x: 300 - 250 * s, y, s });
+    chars.push({ who: "kim", expr: kimSide, x: 780 - 250 * s, y, s, flip: true });
+    if (b1) bubbles.push({ ...b1, tip: [330, Math.min(b1.y + b1.h + 52, y + 120 * s)] });
+    if (b2) bubbles.push({ ...b2, tip: [760, Math.min(b2.y + b2.h + 52, y + 120 * s)] });
   } else if (shot === "close") {
     // 클로즈업: 한 캐릭터만 크게, 얼굴 중심 + 집중선
     const who = cut.focus || (cut.cast === "both" ? "kim" : cut.cast === "kim" ? "kim" : "owl");
@@ -138,7 +160,7 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
     const s1 = 0.8, y1 = Math.max(1150 - 540 * 0.8, (bf ? bf.y + bf.h : titleBottom) + 40);
     chars.push({ who: focus, expr: cut[focus].expr, x: fx - 250 * s1, y: y1, s: s1 });
     const s2 = 1.5, y2 = 800;
-    chars.push({ who: fg, expr: cut[fg].expr, x: gx - 250 * s2, y: y2, s: s2, blur: true });
+    chars.push({ who: fg, expr: toBack(fg, cut[fg].expr), x: gx - 250 * s2, y: y2, s: s2, blur: true });
     if (bf) bubbles.push({ ...bf, tip: [fx + (fgLeft ? -10 : 10), Math.min(bf.y + bf.h + 50, y1 + 40)] });
     if (bg) bubbles.push({ ...bg, tip: [gx + (fgLeft ? 40 : -40), Math.min(bg.y + bg.h + 50, y2)] });
   } else if (cut.cast === "both") {
@@ -463,7 +485,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
           <circle cx="18" cy="18" r="2.8" fill={P} opacity="0.16" />
         </pattern>
         <clipPath id={`clip-${id}`}><rect x="0" y="0" width={W} height={1214} /></clipPath>
-        <filter id={`blur-${id}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter>
+        <filter id={`blur-${id}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6" /></filter>
       </defs>
       {base && <>
         <rect width={W} height={H} fill={theme.bg} />
@@ -499,7 +521,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         <g transform={rot}>
           {L("phone") && lay.phone && <PhoneShot p={lay.phone} P={P} />}
           {lay.chars.filter((c) => showChar(c.who)).map((c, i) => (
-            <g key={i} data-char={c.who} filter={c.blur ? `url(#blur-${id})` : undefined} opacity={c.blur ? 0.92 : 1} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
+            <g key={i} data-char={c.who} filter={c.blur ? `url(#blur-${id})` : undefined} opacity={c.blur ? 0.95 : 1} transform={c.flip ? `translate(${(c.x + 500 * c.s).toFixed(1)} ${c.y.toFixed(1)}) scale(${(-c.s).toFixed(3)} ${c.s.toFixed(3)})` : `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
               {c.who === "owl" ? <Owl pose={c.expr} accent={P} trend={theme.trend} /> : <Kim pose={c.expr} accent={P} trend={theme.trend} />}
             </g>
           ))}
