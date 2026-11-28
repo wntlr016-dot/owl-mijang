@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""today.json -> posts/<id>/1.jpg..N.jpg (1080x1350, JPEG)
+"""today.json -> posts/<id>/1.jpg..N.jpg (1080x1350, JPEG). 만화 컷 2~8개 + 선택 카드(숫자 정리, 오늘 일정), 합계 최대 10장
 
 사용법: python3 scripts/render.py today.json
 - 표정 키·컷 수·해시태그 개수를 검사한 뒤 헤드리스 크롬으로 컷마다 스크린샷을 찍어 JPEG로 저장한다.
@@ -18,12 +18,23 @@ def chrome():
         if shutil.which(c): return c
     sys.exit("크롬을 찾을 수 없어요")
 
+def slide_count(d):
+    cards = d.get("cards") or {}
+    return len(d["cuts"]) + sum(1 for k in ("numbers", "schedule") if cards.get(k) and cards[k].get("rows"))
+
 def check(d):
     assert d.get("theme") in ("bull","bear","flat"), "theme"
-    assert isinstance(d.get("cuts"), list) and len(d["cuts"]) == 4, "cuts는 4개"
+    assert isinstance(d.get("cuts"), list) and 2 <= len(d["cuts"]) <= 8, "cuts는 2~8개"
     for c in d["cuts"]:
         assert c["cast"] in ("owl","kim","both"), "cast"
         assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
+    cards = d.get("cards") or {}
+    for k, n in (("numbers", 3), ("schedule", 2)):
+        c = cards.get(k)
+        if c:
+            assert isinstance(c.get("rows"), list) and 1 <= len(c["rows"]) <= 8, f"{k}.rows는 1~8줄"
+            for r in c["rows"]: assert isinstance(r, list) and len(r) == n, f"{k} 행은 {n}칸: {r}"
+    assert slide_count(d) <= 10, "전체 장 수는 10장 이하(인스타 캐러셀 한도)"
     tags = re.findall(r"#\S+", d.get("caption",""))
     assert len(tags) <= 5, f"해시태그 {len(tags)}개(5개 이하)"
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}(-v\d+)?", d.get("id","")), "id는 YYYY-MM-DD"
@@ -36,7 +47,7 @@ def main(path):
     out = os.path.join(ROOT, "posts", d["id"]); os.makedirs(out, exist_ok=True)
     tmp = os.path.join(rdir, "tmp"); os.makedirs(tmp, exist_ok=True)
     urls = []
-    for i in range(len(d["cuts"])):
+    for i in range(slide_count(d)):
         png = os.path.join(tmp, f"{i+1}.png")
         subprocess.run([chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
                         "--allow-file-access-from-files", "--window-size=1080,1350", "--virtual-time-budget=6000",

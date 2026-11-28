@@ -5,7 +5,7 @@ import { Owl, Kim, INK, OWL_POSES, KIM_POSES } from "./chars.jsx";
 const OWL_KEYS = OWL_POSES.map((p) => p[0]), KIM_KEYS = KIM_POSES.map((p) => p[0]);
 const str = (v, n) => (typeof v === "string" ? v : "").slice(0, n);
 function normalizeScript(j) {
-  if (!j || !Array.isArray(j.cuts) || j.cuts.length !== 4) return null;
+  if (!j || !Array.isArray(j.cuts) || j.cuts.length < 2 || j.cuts.length > 8) return null;
   const cuts = j.cuts.map((c) => ({
     title: str(c && c.title, 60),
     cast: ["owl", "kim", "both"].includes(c && c.cast) ? c.cast : "both",
@@ -20,10 +20,11 @@ function normalizeScript(j) {
     asof: str(j.asof, 80),
     caption: str(j.caption, 2200),
     cuts,
+    cards: cardsFromJson(j.cards),
   };
 }
 
-import { W, H, FONT, THEMES, est, wrap, fit, clamp, layoutCut, CutSVG } from "./cut.jsx";
+import { W, H, FONT, THEMES, est, wrap, fit, clamp, layoutCut, CutSVG, SlideSVG, slideLayout, buildSlides, CARD_DEFAULT, cardsFromJson } from "./cut.jsx";
 const SAMPLE_OLD = [
   {
     title: "실적 역대급인데 주가는 -8%?!",
@@ -129,6 +130,7 @@ async function renderPng(svgEl, lay) {
     ctx.globalAlpha = t.op ?? 1;
     ctx.fillStyle = t.fill;
     ctx.font = `${t.fs}px Jua, "Noto Sans KR", sans-serif`;
+    ctx.textAlign = t.anchor === "start" ? "left" : t.anchor === "end" ? "right" : "center";
     ctx.fillText(t.t, t.x, t.y);
   }
   ctx.globalAlpha = 1;
@@ -142,15 +144,19 @@ function getDownloads() {
 }
 
 /* ---------- 저장 ---------- */
-const LS = "mijang-toon-v8";
+const LS = "mijang-toon-v9";
 function loadState() {
-  try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.cuts) && s.cuts.length === 4) return s; } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(LS)); if (s && Array.isArray(s.cuts) && s.cuts.length >= 2) return s; } catch (e) {}
   return null;
 }
+
+const NEW_CUT = { title: "새 컷 제목", cast: "both", owl: { expr: "explain", line: "" }, kim: { expr: "question", line: "" } };
+const OFF_CARDS = { numbers: { ...CARD_DEFAULT.numbers, on: false }, schedule: { ...CARD_DEFAULT.schedule } };
 
 function App() {
   const saved = useMemo(loadState, []);
   const [cuts, setCuts] = useState(saved?.cuts || SAMPLE);
+  const [cards, setCards] = useState(saved?.cards || OFF_CARDS);
   const [themeKey, setThemeKey] = useState(saved?.themeKey || SCRIPTS[0].theme);
   const [asof, setAsof] = useState(saved?.asof ?? SCRIPTS[0].asof);
   const [caption, setCaption] = useState(saved?.caption ?? "");
@@ -164,15 +170,21 @@ function App() {
   const [modal, setModal] = useState(null);
   const scroller = useRef(null);
   const theme = THEMES[themeKey];
-  const cut = cuts[active];
+  const slides = useMemo(() => buildSlides(cuts, cards), [cuts, cards]);
+  const total = slides.length;
+  const cur = slides[Math.min(active, total - 1)];
+  const cut = cur.kind === "cut" ? cur.cut : null;
+  const lastRef = useRef(total);
+  lastRef.current = total;
 
   useEffect(() => { getDownloads(); }, []);
+  useEffect(() => { if (active > total - 1) setActive(total - 1); }, [total, active]);
   useEffect(() => {
-    try { localStorage.setItem(LS, JSON.stringify({ cuts, themeKey, ticker, mode, asof, caption, lastAuto: lastAuto.current })); } catch (e) {}
-  }, [cuts, themeKey, ticker, mode, asof, caption]);
+    try { localStorage.setItem(LS, JSON.stringify({ cuts, cards, themeKey, ticker, mode, asof, caption, lastAuto: lastAuto.current })); } catch (e) {}
+  }, [cuts, cards, themeKey, ticker, mode, asof, caption]);
 
   const applyScript = useCallback((sc) => {
-    setCuts(sc.cuts); setThemeKey(sc.theme); setTicker(sc.ticker); setAsof(sc.asof); setCaption(sc.caption || "");
+    setCuts(sc.cuts); setCards(sc.cards || OFF_CARDS); setThemeKey(sc.theme); setTicker(sc.ticker); setAsof(sc.asof); setCaption(sc.caption || "");
   }, []);
 
   useEffect(() => {
@@ -194,15 +206,22 @@ function App() {
     try { await navigator.clipboard.writeText(caption); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch (e) { setCopied(false); }
   };
 
-  const update = (patch) => setCuts((cs) => cs.map((c, i) => (i === active ? { ...c, ...patch } : c)));
-  const updateChar = (who, patch) => setCuts((cs) => cs.map((c, i) => (i === active ? { ...c, [who]: { ...c[who], ...patch } } : c)));
+  const ci = cur.kind === "cut" ? cur.ci : -1;
+  const update = (patch) => setCuts((cs) => cs.map((c, i) => (i === ci ? { ...c, ...patch } : c)));
+  const updateChar = (who, patch) => setCuts((cs) => cs.map((c, i) => (i === ci ? { ...c, [who]: { ...c[who], ...patch } } : c)));
+  const updateCard = (kind, patch) => setCards((cd) => ({ ...cd, [kind]: { ...cd[kind], ...patch } }));
 
   const goto = useCallback((i) => {
-    const n = clamp(i, 0, 3);
+    const n = clamp(i, 0, lastRef.current - 1);
     setActive(n);
     const sc = scroller.current;
     if (sc) sc.scrollTo({ left: sc.clientWidth * n, behavior: "smooth" });
   }, []);
+
+  const addCut = () => { if (cuts.length >= 8) return; const at = ci >= 0 ? ci + 1 : cuts.length; setCuts((cs) => [...cs.slice(0, at), { ...NEW_CUT, owl: { ...NEW_CUT.owl }, kim: { ...NEW_CUT.kim } }, ...cs.slice(at)]); setActive(at); };
+  const delCut = () => { if (ci < 0 || cuts.length <= 2) return; setCuts((cs) => cs.filter((_, i) => i !== ci)); setActive(Math.max(0, ci - 1)); };
+  const moveCut = (d) => { if (ci < 0) return; const j = ci + d; if (j < 0 || j >= cuts.length) return; setCuts((cs) => { const a = [...cs]; [a[ci], a[j]] = [a[j], a[ci]]; return a; }); setActive(j); };
+  const toggleCard = (kind, on) => { updateCard(kind, { on }); if (on) setTimeout(() => goto(buildSlides(cuts, { ...cards, [kind]: { ...cards[kind], on } }).findIndex((s) => s.kind === kind)), 0); };
 
   useEffect(() => {
     if (mode !== "carousel") return;
@@ -210,7 +229,7 @@ function App() {
     if (!sc) return;
     sc.scrollTo({ left: sc.clientWidth * active });
     let t;
-    const onScroll = () => { clearTimeout(t); t = setTimeout(() => setActive(clamp(Math.round(sc.scrollLeft / sc.clientWidth), 0, 3)), 80); };
+    const onScroll = () => { clearTimeout(t); t = setTimeout(() => setActive(clamp(Math.round(sc.scrollLeft / sc.clientWidth), 0, lastRef.current - 1)), 80); };
     sc.addEventListener("scroll", onScroll);
     return () => sc.removeEventListener("scroll", onScroll);
   }, [mode]);
@@ -227,10 +246,10 @@ function App() {
 
   const savePng = async () => {
     setBusy(true);
-    const name = `미장시황툰_${active + 1}of4.png`;
+    const name = `미장시황툰_${active + 1}of${total}.png`;
     try {
       const el = document.getElementById(`cut-${mode}-${active}`);
-      const lay = layoutCut(cut, theme, ticker, active, 4, asof);
+      const lay = slideLayout(cur, theme, ticker, active, total, asof);
       const blob = await renderPng(el, lay);
       const url = URL.createObjectURL(blob);
       let msg = "";
@@ -252,7 +271,8 @@ function App() {
   };
 
   const castOpts = [["owl", "밤새미"], ["kim", "김출근"], ["both", "둘 다"]];
-  const showOwl = cut.cast !== "kim", showKim = cut.cast !== "owl";
+  const tabLabel = (s) => (s.kind === "cut" ? `${s.ci + 1}컷` : s.kind === "numbers" ? "숫자" : "일정");
+  const tabSub = (s) => (s.kind === "cut" ? (s.cut.cast === "both" ? "둘 다" : s.cut.cast === "owl" ? "밤새미" : "김출근") : "카드");
 
   return (
     <div className="app" style={{ "--pt": theme.point, "--tbg": theme.bg }}>
@@ -263,7 +283,7 @@ function App() {
           </span>
           <div>
             <h1>미장 시황툰 스튜디오</h1>
-            <p>인스타 4:5 · 1080×1350 · 4컷</p>
+            <p>인스타 4:5 · 1080×1350 · 만화 {cuts.length}컷 + 카드 {total - cuts.length}장</p>
           </div>
         </div>
         <div className="seg" role="group" aria-label="시장 분위기">
@@ -282,7 +302,7 @@ function App() {
           <input value={asof} onChange={(e) => setAsof(e.target.value)} placeholder="11/27(현지) 마감 기준" />
         </label>
         <div className="seg view" role="group" aria-label="미리보기 모드">
-          <button className={mode === "grid" ? "on" : ""} onClick={() => setMode("grid")}>4컷 한눈에 보기</button>
+          <button className={mode === "grid" ? "on" : ""} onClick={() => setMode("grid")}>전체 한눈에 보기</button>
           <button className={mode === "carousel" ? "on" : ""} onClick={() => setMode("carousel")}>인스타 캐러셀 넘겨보기</button>
         </div>
       </header>
@@ -290,56 +310,80 @@ function App() {
       <main className="main">
         <section className="editor" aria-label="컷 편집">
           <div className="tabs" role="tablist">
-            {cuts.map((c, i) => (
-              <button key={i} role="tab" aria-selected={i === active} className={i === active ? "on" : ""} onClick={() => goto(i)}>
-                <b>{i + 1}컷</b>
-                <small>{c.cast === "both" ? "둘 다" : c.cast === "owl" ? "밤새미" : "김출근"}</small>
+            {slides.map((s, i) => (
+              <button key={i} role="tab" aria-selected={i === active} className={(i === active ? "on" : "") + (s.kind !== "cut" ? " cardtab" : "")} onClick={() => goto(i)}>
+                <b>{tabLabel(s)}</b>
+                <small>{tabSub(s)}</small>
               </button>
             ))}
           </div>
-
-          <label className="field">
-            <span>상단 후킹 제목</span>
-            <input id="f-title" value={cut.title} onChange={(e) => update({ title: e.target.value })} />
-          </label>
-
-          <div className="field">
-            <span>등장 캐릭터</span>
-            <div className="seg small">
-              {castOpts.map(([k, l]) => (
-                <button key={k} className={cut.cast === k ? "on" : ""} onClick={() => update({ cast: k })}>{l}</button>
-              ))}
-            </div>
+          <div className="cutbar">
+            <button className="ghost" onClick={addCut} disabled={cuts.length >= 8}>＋ 컷 추가</button>
+            {cut && <button className="ghost" onClick={() => moveCut(-1)} disabled={ci === 0} aria-label="앞으로">←</button>}
+            {cut && <button className="ghost" onClick={() => moveCut(1)} disabled={ci === cuts.length - 1} aria-label="뒤로">→</button>}
+            {cut && <button className="ghost" onClick={delCut} disabled={cuts.length <= 2}>이 컷 삭제</button>}
+            <label className="chk"><input type="checkbox" checked={!!cards.numbers.on} onChange={(e) => toggleCard("numbers", e.target.checked)} />숫자 카드</label>
+            <label className="chk"><input type="checkbox" checked={!!cards.schedule.on} onChange={(e) => toggleCard("schedule", e.target.checked)} />일정 카드</label>
           </div>
 
-          {showOwl && (
-            <fieldset className="who owl">
-              <legend>밤새미 <em>올빼미 해설자</em></legend>
+          {cut ? (
+            <>
               <label className="field">
-                <span>표정 · 포즈</span>
-                <select value={cut.owl.expr} onChange={(e) => updateChar("owl", { expr: e.target.value })}>
-                  {OWL_POSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                </select>
+                <span>상단 후킹 제목</span>
+                <input id="f-title" value={cut.title} onChange={(e) => update({ title: e.target.value })} />
+              </label>
+              <div className="field">
+                <span>등장 캐릭터</span>
+                <div className="seg small">
+                  {castOpts.map(([k, l]) => (
+                    <button key={k} className={cut.cast === k ? "on" : ""} onClick={() => update({ cast: k })}>{l}</button>
+                  ))}
+                </div>
+              </div>
+              {cut.cast !== "kim" && (
+                <fieldset className="who owl">
+                  <legend>밤새미 <em>올빼미 해설자</em></legend>
+                  <label className="field">
+                    <span>표정 · 포즈</span>
+                    <select value={cut.owl.expr} onChange={(e) => updateChar("owl", { expr: e.target.value })}>
+                      {OWL_POSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>말풍선 대사 <em>줄바꿈은 Enter</em></span>
+                    <textarea rows={3} value={cut.owl.line} onChange={(e) => updateChar("owl", { line: e.target.value })} placeholder="비워 두면 말풍선 없이 그려져요" />
+                  </label>
+                </fieldset>
+              )}
+              {cut.cast !== "owl" && (
+                <fieldset className="who kim">
+                  <legend>김출근 <em>직장인 개미</em></legend>
+                  <label className="field">
+                    <span>표정 · 포즈</span>
+                    <select value={cut.kim.expr} onChange={(e) => updateChar("kim", { expr: e.target.value })}>
+                      {KIM_POSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span>말풍선 대사 <em>줄바꿈은 Enter</em></span>
+                    <textarea rows={3} value={cut.kim.line} onChange={(e) => updateChar("kim", { line: e.target.value })} placeholder="비워 두면 말풍선 없이 그려져요" />
+                  </label>
+                </fieldset>
+              )}
+            </>
+          ) : (
+            <fieldset className="who card">
+              <legend>{cur.kind === "numbers" ? "숫자 정리 카드" : "오늘 일정 카드"}</legend>
+              <label className="field">
+                <span>카드 제목</span>
+                <input value={cur.card.title} onChange={(e) => updateCard(cur.kind, { title: e.target.value })} />
               </label>
               <label className="field">
-                <span>말풍선 대사 <em>줄바꿈은 Enter</em></span>
-                <textarea rows={3} value={cut.owl.line} onChange={(e) => updateChar("owl", { line: e.target.value })} placeholder="비워 두면 말풍선 없이 그려져요" />
+                <span>{cur.kind === "numbers" ? "한 줄에 하나씩: 이름 | 값 | 변동" : "한 줄에 하나씩: 시간 | 내용"} <em>최대 8줄</em></span>
+                <textarea rows={8} value={cur.card.text} onChange={(e) => updateCard(cur.kind, { text: e.target.value })}
+                  placeholder={cur.kind === "numbers" ? "나스닥 | 24,129.50 | +2.31%\n미 10년물 금리 | 4.85% | -5.5bp" : "22:30 | 미국 11월 고용보고서\n04:00 | 연준 의장 연설"} />
               </label>
-            </fieldset>
-          )}
-          {showKim && (
-            <fieldset className="who kim">
-              <legend>김출근 <em>직장인 개미</em></legend>
-              <label className="field">
-                <span>표정 · 포즈</span>
-                <select value={cut.kim.expr} onChange={(e) => updateChar("kim", { expr: e.target.value })}>
-                  {KIM_POSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                </select>
-              </label>
-              <label className="field">
-                <span>말풍선 대사 <em>줄바꿈은 Enter</em></span>
-                <textarea rows={3} value={cut.kim.line} onChange={(e) => updateChar("kim", { line: e.target.value })} placeholder="비워 두면 말풍선 없이 그려져요" />
-              </label>
+              <p className="hint">변동이 +로 시작하면 빨강, -로 시작하면 파랑으로 칠해져요.</p>
             </fieldset>
           )}
 
@@ -348,7 +392,7 @@ function App() {
               <option value="">대본 불러오기…</option>
               {allScripts.map((sc, i) => <option key={i} value={i}>{sc.name}</option>)}
             </select>
-            <button className="primary" onClick={savePng} disabled={busy}>{busy ? "만드는 중…" : `현재 컷 PNG 저장 (${active + 1}/4)`}</button>
+            <button className="primary" onClick={savePng} disabled={busy}>{busy ? "만드는 중…" : `현재 장 PNG 저장 (${active + 1}/${total})`}</button>
           </div>
 
           <div className="field caption">
@@ -361,26 +405,26 @@ function App() {
         <section className="stage" aria-label="미리보기">
           {mode === "grid" ? (
             <div className="grid">
-              {cuts.map((c, i) => (
-                <button key={i} className={"card" + (i === active ? " on" : "")} onClick={() => setActive(i)} aria-label={`${i + 1}컷 편집`}>
-                  <CutSVG id={`cut-grid-${i}`} cut={c} theme={theme} ticker={ticker} idx={i} total={4} asof={asof} />
+              {slides.map((s, i) => (
+                <button key={i} className={"card" + (i === active ? " on" : "")} onClick={() => setActive(i)} aria-label={`${i + 1}번째 장 편집`}>
+                  <SlideSVG id={`cut-grid-${i}`} slide={s} theme={theme} ticker={ticker} idx={i} total={total} asof={asof} />
                 </button>
               ))}
             </div>
           ) : (
             <div className="carousel">
               <div className="phone">
-                <div className="ig-head"><i />mijang.toon<span>···</span></div>
+                <div className="ig-head"><i />owl_mijang<span>···</span></div>
                 <div className="snap" ref={scroller}>
-                  {cuts.map((c, i) => (
+                  {slides.map((s, i) => (
                     <div className="slide" key={i}>
-                      <CutSVG id={`cut-carousel-${i}`} cut={c} theme={theme} ticker={ticker} idx={i} total={4} asof={asof} />
+                      <SlideSVG id={`cut-carousel-${i}`} slide={s} theme={theme} ticker={ticker} idx={i} total={total} asof={asof} />
                     </div>
                   ))}
                 </div>
-                <button className="nav prev" onClick={() => goto(active - 1)} disabled={active === 0} aria-label="이전 컷">‹</button>
-                <button className="nav next" onClick={() => goto(active + 1)} disabled={active === 3} aria-label="다음 컷">›</button>
-                <div className="dots">{cuts.map((_, i) => <i key={i} className={i === active ? "on" : ""} />)}</div>
+                <button className="nav prev" onClick={() => goto(active - 1)} disabled={active === 0} aria-label="이전 장">‹</button>
+                <button className="nav next" onClick={() => goto(active + 1)} disabled={active === total - 1} aria-label="다음 장">›</button>
+                <div className="dots">{slides.map((_, i) => <i key={i} className={i === active ? "on" : ""} />)}</div>
               </div>
             </div>
           )}

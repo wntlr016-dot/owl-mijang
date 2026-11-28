@@ -181,7 +181,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
       ))}
 
       {lay.texts.map((t, i) => (
-        <text key={i} data-tx="1" x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor="middle" dominantBaseline="central" fontFamily={FONT}>
+        <text key={i} data-tx="1" x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>
           {t.t}
         </text>
       ))}
@@ -189,3 +189,106 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
   );
 }
 
+
+
+/* ---------- 정보 카드 (숫자 정리 / 오늘 일정) ---------- */
+export const CARD_DEFAULT = {
+  numbers: { on: true, title: "오늘의 숫자 정리", text: "" },
+  schedule: { on: false, title: "오늘 밤 체크할 일정", text: "" },
+};
+export const parseRows = (text, n) =>
+  String(text || "").split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((r) => r[0]).slice(0, 8).map((r) => { while (r.length < n) r.push(""); return r.slice(0, n); });
+export const rowsToText = (rows) => (Array.isArray(rows) ? rows : []).map((r) => (Array.isArray(r) ? r : [r]).map((x) => String(x ?? "")).join(" | ")).join("\n");
+
+export function buildSlides(cuts, cards) {
+  const out = cuts.map((c, i) => ({ kind: "cut", cut: c, ci: i }));
+  if (cards && cards.numbers && cards.numbers.on) out.push({ kind: "numbers", card: cards.numbers });
+  if (cards && cards.schedule && cards.schedule.on) out.push({ kind: "schedule", card: cards.schedule });
+  return out;
+}
+const chgColor = (v) => (/^[-−▼]/.test(v) ? "#1E88E5" : /^[+▲]/.test(v) ? "#E53935" : "#8A817C");
+
+export function layoutCard(kind, card, theme, idx, total, asof) {
+  const texts = [], rects = [], lines = [];
+  const chip = kind === "numbers" ? "숫자 정리" : "오늘 일정";
+  const chipW = est(chip, 28) + 52;
+  texts.push({ t: chip, x: 56 + chipW / 2, y: 74, fs: 28, fill: "#fff" });
+  const pg = `${idx + 1}/${total}`, pgW = est(pg, 30) + 48;
+  texts.push({ t: pg, x: W - 56 - pgW / 2, y: 74, fs: 30, fill: INK });
+  const tf = fit(card.title || " ", 960, [70, 62, 54], 1);
+  const tw = est(tf.lines[0], tf.fs);
+  texts.push({ t: tf.lines[0], x: W / 2, y: 180, fs: tf.fs, fill: INK });
+  const highlights = [{ x: W / 2 - tw / 2 - 14, y: 180 + tf.fs * 0.14, w: tw + 28, h: tf.fs * 0.34 }];
+  const cols = kind === "numbers" ? 3 : 2;
+  const rows = parseRows(card.text, cols);
+  const top = 290, panelH = 830;
+  const rowH = rows.length ? Math.min(118, (panelH - 40) / rows.length) : 118;
+  const fs = Math.min(46, Math.floor(rowH * 0.42));
+  rows.forEach((r, i) => {
+    const cy = top + 20 + rowH * (i + 0.5);
+    if (i) lines.push(top + 20 + rowH * i);
+    if (kind === "numbers") {
+      const lf = fit(r[0], 330, [fs, fs - 6, fs - 12], 1).fs;
+      texts.push({ t: r[0], x: 120, y: cy, fs: lf, fill: INK, anchor: "start" });
+      const vf = fit(r[1], 280, [fs, fs - 6, fs - 12], 1).fs;
+      texts.push({ t: r[1], x: 740, y: cy, fs: vf, fill: INK, anchor: "end" });
+      if (r[2]) {
+        const cf = Math.min(fs - 4, 38), cw = Math.max(150, est(r[2], cf) + 40);
+        rects.push({ x: 960 - cw, y: cy - cf * 0.8, w: cw, h: cf * 1.6, fill: chgColor(r[2]) });
+        texts.push({ t: r[2], x: 960 - cw / 2, y: cy, fs: cf, fill: "#fff" });
+      }
+    } else {
+      const tf2 = Math.min(fs - 4, 36), tw2 = Math.max(150, est(r[0], tf2) + 40);
+      rects.push({ x: 110, y: cy - tf2 * 0.8, w: tw2, h: tf2 * 1.6, fill: theme.point });
+      texts.push({ t: r[0], x: 110 + tw2 / 2, y: cy, fs: tf2, fill: "#fff" });
+      const x0 = 110 + tw2 + 28, mf = fit(r[1], 960 - x0, [fs, fs - 6, fs - 12, fs - 18], 1).fs;
+      texts.push({ t: r[1], x: x0, y: cy, fs: mf, fill: INK, anchor: "start" });
+    }
+  });
+  if (!rows.length) texts.push({ t: kind === "numbers" ? "라벨 | 값 | 변동 형식으로 입력하세요" : "시간 | 내용 형식으로 입력하세요", x: W / 2, y: top + panelH / 2, fs: 36, fill: INK, op: 0.4 });
+  texts.push({ t: "밤새미 & 김출근의 미장 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
+  return { texts, rects, lines, highlights, chipW, pgW, top, panelH };
+}
+
+export function CardSVG({ kind, card, theme, idx, total, id, asof }) {
+  const lay = useMemo(() => layoutCard(kind, card, theme, idx, total, asof), [kind, card, theme, idx, total, asof]);
+  const P = theme.point;
+  return (
+    <svg id={id} viewBox={`0 0 ${W} ${H}`} width={W} height={H} xmlns="http://www.w3.org/2000/svg" className="cut-svg" role="img" aria-label={card.title}>
+      <defs>
+        <pattern id={`dots-${id}`} width="36" height="36" patternUnits="userSpaceOnUse"><circle cx="18" cy="18" r="2.8" fill={P} opacity="0.16" /></pattern>
+      </defs>
+      <rect width={W} height={H} fill={theme.bg} />
+      <rect width={W} height={H} fill={`url(#dots-${id})`} />
+      <rect x={56} y={46} width={lay.chipW} height={56} rx={28} fill={P} />
+      <rect x={W - 56 - lay.pgW} y={46} width={lay.pgW} height={56} rx={28} fill="#fff" stroke={INK} strokeWidth="4" />
+      {lay.highlights.map((h, i) => <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={10} fill={P} opacity="0.26" />)}
+      <rect x={78} y={lay.top + 10} width={924} height={lay.panelH} rx={40} fill={INK} opacity="0.1" />
+      <rect x={70} y={lay.top} width={924} height={lay.panelH} rx={40} fill="#fff" stroke={INK} strokeWidth="6" />
+      {lay.lines.map((y, i) => <path key={i} d={`M110 ${y} L954 ${y}`} stroke={INK} strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" opacity="0.35" />)}
+      {lay.rects.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} rx={r.h / 2} fill={r.fill} />)}
+      <g transform={`translate(${kind === "numbers" ? 870 : 860} 1060) scale(0.36)`}>
+        {kind === "numbers" ? <Owl pose="chart" accent={P} trend={theme.trend} /> : <Kim pose="office_peek" accent={P} trend={theme.trend} />}
+      </g>
+      {lay.texts.map((t, i) => (
+        <text key={i} data-tx="1" x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>{t.t}</text>
+      ))}
+    </svg>
+  );
+}
+
+export function SlideSVG({ slide, theme, ticker, idx, total, id, asof }) {
+  return slide.kind === "cut"
+    ? <CutSVG id={id} cut={slide.cut} theme={theme} ticker={ticker} idx={idx} total={total} asof={asof} />
+    : <CardSVG id={id} kind={slide.kind} card={slide.card} theme={theme} idx={idx} total={total} asof={asof} />;
+}
+export function slideLayout(slide, theme, ticker, idx, total, asof) {
+  return slide.kind === "cut" ? layoutCut(slide.cut, theme, ticker, idx, total, asof) : layoutCard(slide.kind, slide.card, theme, idx, total, asof);
+}
+export function cardsFromJson(c) {
+  const n = c && c.numbers, s = c && c.schedule;
+  return {
+    numbers: { on: !!(n && Array.isArray(n.rows) && n.rows.length), title: (n && n.title) || CARD_DEFAULT.numbers.title, text: rowsToText(n && n.rows) },
+    schedule: { on: !!(s && Array.isArray(s.rows) && s.rows.length), title: (s && s.title) || CARD_DEFAULT.schedule.title, text: rowsToText(s && s.rows) },
+  };
+}
