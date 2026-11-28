@@ -10,8 +10,8 @@ from PIL import Image
 
 REPO = "wntlr016-dot/owl-mijang"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OWL = {"explain","coffee","shock","celebrate","sigh","chart","news","sleepy","wink","dizzy"}
-KIM = {"bed_shock","happy","crying","subway_blank","question","pray","angry","empty_wallet","office_peek","fire_buy"}
+OWL = {"explain","coffee","shock","celebrate","sigh","chart","news","sleepy","wink","dizzy","deadpan","facepalm","yawn","laptop","umbrella","pat"}
+KIM = {"bed_shock","happy","crying","subway_blank","question","pray","angry","empty_wallet","office_peek","fire_buy","group_chat","lunch","card_bill","shrug","nervous","blanket_hide"}
 
 def chrome():
     for c in ("google-chrome", "chromium", "chromium-browser"):

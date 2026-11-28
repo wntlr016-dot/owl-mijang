@@ -182,6 +182,15 @@ const OwlEyes = ({ type }) => (
             <circle cx={x - 8} cy={y - 8} r={5} fill="#fff" />
           </g>
         );
+      if (type === "smile")
+        return <path key={i} d={`M${x - 28} ${y + 8} Q${x} ${y - 20} ${x + 28} ${y + 8}`} {...LN} strokeWidth={7} />;
+      if (type === "squint")
+        return (
+          <g key={i}>
+            <path d={`M${x - 30} ${y - 8} L${x + 26} ${y + 4}`} transform={i ? `scale(-1 1) translate(${-2 * x} 0)` : undefined} {...LN} strokeWidth={7} />
+            <path d={`M${x - 26} ${y + 12} Q${x} ${y + 20} ${x + 26} ${y + 12}`} {...LN} strokeWidth={5} />
+          </g>
+        );
       if (type === "spiral")
         return (
           <g key={i}>
@@ -415,6 +424,79 @@ export function Owl({ pose, accent, trend = "up" }) {
           <path d={star(362, 132, 12, 5)} fill="#8EC5FF" {...L} strokeWidth={3} />
           <path d="M40 300 q14 -12 0 -24 q-14 -12 0 -24 M470 330 q14 -12 0 -24 q-14 -12 0 -24" fill="none" stroke={INK} strokeWidth={5} strokeLinecap="round" opacity={0.6} />
           <Sweat x={392} y={196} />
+        </g>
+      );
+    case "deadpan":
+      return (
+        <g>
+          {face("tired", "normal")}
+          <Wing x={120} y={392} r={-90} />
+          <Wing x={380} y={414} r={90} />
+          <circle cx={392} cy={150} r={7} fill={INK} />
+          <circle cx={418} cy={140} r={7} fill={INK} />
+          <circle cx={444} cy={130} r={7} fill={INK} />
+        </g>
+      );
+    case "facepalm":
+      return (
+        <g>
+          <path d="M200 92 L200 64 M240 86 L240 52 M280 92 L280 64" stroke="#8E7BB5" strokeWidth={6} strokeLinecap="round" />
+          {face("closed", "normal")}
+          <Wing x={98} y={305} r={12} />
+          <Wing x={402} y={305} r={118} />
+          <Sweat x={140} y={196} />
+        </g>
+      );
+    case "yawn":
+      return (
+        <g>
+          {face("sleep", "shock", { heavy: true })}
+          <Wing x={98} y={305} r={152} />
+          <Wing x={402} y={305} r={-152} />
+          <path d="M146 300 Q140 318 150 326 Q160 318 146 300 Z" fill={SWEAT} {...L} strokeWidth={3} />
+          <path d="M354 300 Q348 318 358 326 Q368 318 354 300 Z" fill={SWEAT} {...L} strokeWidth={3} />
+          <Zz x={440} y={90} s={0.8} />
+        </g>
+      );
+    case "laptop":
+      return (
+        <g>
+          {face("tired", "normal", { heavy: true })}
+          <ellipse cx={250} cy={300} rx={130} ry={70} fill="#BFE6FF" opacity={0.28} />
+          <Wing x={98} y={305} r={-20} />
+          <Wing x={402} y={305} r={20} />
+          <path d="M120 380 L380 380 L366 520 L134 520 Z" fill="#8F95A6" {...L} />
+          <circle cx={250} cy={448} r={22} fill="#C9B8EC" stroke={INK} strokeWidth={4} />
+          <path d="M100 520 L400 520 L420 548 L80 548 Z" fill="#B4BACB" {...L} />
+          <Coffee x={455} y={500} r={6} s={0.6} />
+          <Coffee x={45} y={505} r={-8} s={0.6} />
+          <Zz x={440} y={150} s={0.8} />
+        </g>
+      );
+    case "umbrella":
+      return (
+        <g>
+          {[[40, 120], [90, 40], [470, 90], [430, 30], [30, 300], [480, 260]].map(([x, y], k) => (
+            <path key={k} d={`M${x} ${y} l-8 22`} stroke="#7FB8E6" strokeWidth={5} strokeLinecap="round" />
+          ))}
+          {face("calm", "normal")}
+          <path d="M370 330 L330 60" stroke={INK} strokeWidth={8} strokeLinecap="round" />
+          <path d="M100 110 Q130 -10 330 20 Q520 50 520 170 Q480 140 440 160 Q400 120 350 140 Q300 100 250 120 Q200 90 160 120 Q130 100 100 110 Z" fill={accent} {...L} />
+          <path d="M220 40 Q250 70 250 120 M380 40 Q390 90 350 140" fill="none" stroke={INK} strokeWidth={4} opacity={0.35} />
+          <Wing x={98} y={305} r={10} />
+          <Wing x={402} y={305} r={-40} />
+        </g>
+      );
+    case "pat":
+      return (
+        <g>
+          {face("smile", "normal", { bigCheek: true })}
+          <Wing x={98} y={305} r={10} />
+          <Wing x={402} y={305} r={-100} />
+          {[[540, 230, 1], [570, 290, 0.7], [520, 180, 0.6]].map(([x, y, sc], k) => (
+            <path key={k} transform={`translate(${x} ${y}) scale(${sc})`} d="M0 8 C -24 -10 -14 -30 0 -16 C 14 -30 24 -10 0 8 Z" fill="#FF8FA3" {...L} strokeWidth={4} />
+          ))}
+          <path d="M520 260 q10 -8 20 0 M545 250 q10 -8 20 0" fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" opacity={0.6} />
         </g>
       );
     default: // explain
@@ -822,6 +904,116 @@ export function Kim({ pose, accent, trend = "down" }) {
           <KimMouth type="fierce" />
         </g>
       );
+    case "group_chat":
+      return (
+        <g>
+          <KimBody accent={accent} />
+          <Limb d="M184 360 Q150 400 176 440" hx={180} hy={442} />
+          <Phone x={436} y={150} r={16} s={0.78} accent={accent} trend="up" />
+          <Limb d="M316 356 Q404 320 418 214" hx={420} hy={208} />
+          <Antennae type="up" />
+          <Head />
+          <KimEyes type="happy" />
+          <KimCheeks />
+          <KimMouth type="grin" />
+          {[[60, 90, "#FFE07A"], [100, 190, "#FFFFFF"], [450, 60, "#FFFFFF"]].map(([x, y, f], k) => (
+            <g key={k} transform={`translate(${x} ${y})`}>
+              <rect x={-38} y={-24} width={76} height={48} rx={16} fill={f} {...L} strokeWidth={4} />
+              <path d="M-14 22 L-22 38 L0 24" fill={f} stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+              <circle cx={-16} cy={0} r={5} fill={INK} /><circle cx={0} cy={0} r={5} fill={INK} /><circle cx={16} cy={0} r={5} fill={INK} />
+            </g>
+          ))}
+          <Sparkle x={300} y={60} s={0.6} />
+        </g>
+      );
+    case "lunch":
+      return (
+        <g>
+          <KimBody accent={accent} />
+          <Limb d="M184 360 Q190 420 214 432" hx={218} hy={432} />
+          <Limb d="M316 360 Q340 330 300 290" hx={296} hy={286} />
+          <Antennae type="normal" />
+          <Head />
+          <KimEyes type="side" />
+          <KimCheeks />
+          <KimMouth type="o" />
+          <path d="M286 280 L236 340 M300 284 L248 344" stroke="#C98D4E" strokeWidth={6} strokeLinecap="round" />
+          <path d="M252 310 Q244 340 256 370 Q248 395 262 420 M266 312 Q258 345 270 372 Q262 398 276 420" fill="none" stroke="#F5D27A" strokeWidth={7} strokeLinecap="round" />
+          <path d="M160 410 L340 410 Q336 490 250 496 Q164 490 160 410 Z" fill="#FFFFFF" {...L} />
+          <path d="M166 432 L334 432" stroke={accent} strokeWidth={8} />
+          <ellipse cx={250} cy={410} rx={90} ry={16} fill="#E8A04A" {...L} strokeWidth={4} />
+          <path d="M200 396 q-10 -20 0 -40 M240 392 q-10 -20 0 -40" fill="none" stroke="#C7CFDC" strokeWidth={5} strokeLinecap="round" />
+          <g transform="translate(90 330) rotate(-12) scale(0.55)"><Phone x={0} y={0} accent={accent} trend={trend} /></g>
+        </g>
+      );
+    case "card_bill":
+      return (
+        <g>
+          <KimBody accent={accent} />
+          <path d="M215 360 L285 360 L292 548 L280 536 L268 548 L256 536 L244 548 L232 536 L220 548 L208 536 Z" fill="#FFFFFF" {...L} />
+          {[392, 416, 440, 464, 488, 512].map((y) => <path key={y} d={`M226 ${y} L274 ${y}`} stroke={INK} strokeWidth={3} opacity={0.35} />)}
+          <path d="M226 500 L274 500" stroke="#E53935" strokeWidth={5} />
+          <Limb d="M184 360 Q190 380 214 368" hx={216} hy={366} />
+          <Limb d="M316 360 Q310 380 286 368" hx={284} hy={366} />
+          <Antennae type="droop" />
+          <Head />
+          <path d="M184 206 L224 198 M276 198 L316 206" {...LN} strokeWidth={6} />
+          <KimEyes type="wide" />
+          <KimMouth type="wavy" />
+          <Sweat x={372} y={180} />
+          <Sweat x={128} y={220} s={0.7} />
+          <path d="M100 330 L76 322 M104 360 L78 362 M400 330 L424 322 M396 360 L422 362" {...LN} strokeWidth={4} opacity={0.6} />
+        </g>
+      );
+    case "shrug":
+      return (
+        <g>
+          <KimBody accent={accent} />
+          <Limb d="M182 360 Q120 390 112 330" hx={112} hy={322} />
+          <Limb d="M318 360 Q380 390 388 330" hx={388} hy={322} />
+          <path d="M150 300 l-14 -12 M350 300 l14 -12" {...LN} strokeWidth={4} opacity={0.6} />
+          <Antennae type="droop" />
+          <Head />
+          <path d="M182 214 Q200 206 224 212 M276 212 Q300 206 318 214" {...LN} strokeWidth={6} />
+          <KimEyes type="cry" />
+          <KimCheeks />
+          <KimMouth type="smile" />
+          <Sweat x={370} y={190} s={0.8} />
+        </g>
+      );
+    case "nervous":
+      return (
+        <g>
+          <KimBody accent={accent} />
+          <Limb d="M184 360 Q176 410 172 456" hx={172} hy={460} />
+          <Limb d="M316 360 Q324 410 328 456" hx={328} hy={460} />
+          <Antennae type="bent" />
+          <Head />
+          <path d="M182 210 Q200 198 224 204 M276 204 Q300 198 318 210" {...LN} strokeWidth={6} />
+          <KimEyes type="wide" />
+          <KimMouth type="teeth" />
+          <Sweat x={376} y={176} />
+          <Sweat x={128} y={200} s={0.8} />
+          <Sweat x={350} y={300} s={0.6} />
+          <path d="M96 230 q-10 10 0 20 q10 10 0 20 M404 230 q10 10 0 20 q-10 10 0 20" fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round" opacity={0.6} />
+        </g>
+      );
+    case "blanket_hide":
+      return (
+        <g>
+          <Head />
+          <KimEyes type="up" />
+          <ellipse cx={250} cy={262} rx={80} ry={16} fill="#BFF0FF" opacity={0.5} />
+          <path d="M110 214 C 110 90 390 90 390 214 Q250 196 110 214 Z" fill="#B8D8F2" {...L} />
+          <path d="M160 150 q20 -10 40 0 M260 130 q20 -10 40 0" fill="none" stroke="#8DB6DA" strokeWidth={6} strokeLinecap="round" />
+          <path d="M214 118 C 206 80 196 60 186 40 M286 118 C 294 80 304 60 314 40" {...LN} />
+          <circle cx={184} cy={36} r={13} fill={ANT.dark} {...L} strokeWidth={4} />
+          <circle cx={316} cy={36} r={13} fill={ANT.dark} {...L} strokeWidth={4} />
+          <path d="M60 300 C 60 270 150 266 250 270 C 350 266 440 270 440 300 L470 556 L30 556 Z" fill="#B8D8F2" {...L} />
+          <path d="M80 380 C 180 360 320 360 420 380 M70 470 C 180 450 320 450 430 470" fill="none" stroke="#8DB6DA" strokeWidth={10} strokeLinecap="round" />
+          <Sweat x={400} y={250} s={0.8} />
+        </g>
+      );
     default: // question
       return (
         <g>
@@ -855,6 +1047,12 @@ export const OWL_POSES = [
   ["sleepy", "수면모자 꾸벅꾸벅"],
   ["wink", "윙크 · 체크 자신감"],
   ["dizzy", "롤러코스터 어지러움"],
+  ["deadpan", "팔짱 끼고 무표정 (츤데레)"],
+  ["facepalm", "날개로 이마 짚기"],
+  ["yawn", "기지개 하품"],
+  ["laptop", "노트북 앞 밤샘"],
+  ["umbrella", "우산 쓰고 비 맞기"],
+  ["pat", "토닥토닥 위로"],
 ];
 export const KIM_POSES = [
   ["bed_shock", "이불 속 폰 보고 충격"],
@@ -867,4 +1065,10 @@ export const KIM_POSES = [
   ["empty_wallet", "텅장 지갑 털기"],
   ["office_peek", "회사에서 몰래 차트"],
   ["fire_buy", "눈에 불꽃 풀매수 버튼"],
+  ["group_chat", "단톡방 계좌 자랑"],
+  ["lunch", "점심 라면 먹으며 차트"],
+  ["card_bill", "길어진 카드 명세서"],
+  ["shrug", "어깨 으쓱 체념"],
+  ["nervous", "식은땀 억지웃음"],
+  ["blanket_hide", "이불 뒤집어쓰고 숨기"],
 ];
