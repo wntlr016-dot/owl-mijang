@@ -303,6 +303,84 @@ def check_layout(d, path):
     return E, W
 
 
+# ---------- 연출 반복 검사 ----------
+def shot_seq(d):
+    out = []
+    for c in d.get("cuts", []):
+        sh = c.get("shot", "medium")
+        if not any((c.get(w) or {}).get("line", "").strip() for w in ("owl", "kim")):
+            sh = "silent"
+        if str((c.get("owl") or {}).get("expr", "")).startswith("back") and str((c.get("kim") or {}).get("expr", "")).startswith("back"):
+            sh = "backview"
+        out.append(sh + (":" + c["angle"] if c.get("angle") and c["angle"] != "eye" else ""))
+    return out
+
+
+def similarity(a, b):
+    """두 숏 순서의 유사도(0~1): 1 - 편집거리/긴 길이"""
+    n, m = len(a), len(b)
+    dp = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1): dp[i][0] = i
+    for j in range(m + 1): dp[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            dp[i][j] = min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] != b[j - 1]))
+    return 1 - dp[n][m] / max(n, m, 1)
+
+
+def check_variety(d):
+    E, W = [], []
+    seq = shot_seq(d)
+    base = [x.split(":")[0] for x in seq]
+    if len(set(base)) < 3:
+        E.append(f"연출: 숏 종류가 {len(set(base))}개뿐 — 3종류 이상({seq})")
+    for i in range(len(base) - 2):
+        if base[i] == base[i + 1] == base[i + 2]:
+            E.append(f"연출: {i+1}~{i+3}컷이 모두 {base[i]} — 같은 숏 3연속 금지")
+            break
+    # 같은 시리즈 최근 회차
+    mk = d.get("market", "us")
+    me = re.sub(r"-v\d+$", "", d.get("id", ""))
+    posts = os.path.join(ROOT, "posts")
+    prev = []
+    for name in sorted(os.listdir(posts)) if os.path.isdir(posts) else []:
+        pj = os.path.join(posts, name, "today.json")
+        if not os.path.isfile(pj) or re.sub(r"-v\d+$", "", name) >= me:
+            continue
+        try:
+            pd = json.load(open(pj, encoding="utf-8"))
+        except Exception:
+            continue
+        if pd.get("market", "us") == mk and pd.get("cuts"):
+            prev.append((name, pd))
+    # 같은 날짜의 수정본(-v2 등)은 하나만
+    seen, uniq = set(), []
+    for name, pd in reversed(prev):
+        key = re.sub(r"-v\d+$", "", name)
+        if key not in seen:
+            seen.add(key); uniq.append((name, pd))
+    recent = uniq[:5]
+    for name, pd in recent:
+        ps = shot_seq(pd)
+        sim = similarity(seq, ps)
+        if sim >= 0.7:
+            E.append(f"연출: {name}와 숏 순서가 {sim:.0%} 비슷함 — 이야기 틀·숏을 바꿔서 다시 짜기 ({seq} vs {ps})")
+    if recent:
+        last = shot_seq(recent[0][1])
+        if seq and last and seq[0] == last[0]:
+            W.append(f"연출: 첫 컷 숏({seq[0]})이 직전 회차({recent[0][0]})와 같음")
+        if seq and last and seq[-1] == last[-1]:
+            W.append(f"연출: 마지막 컷 숏({seq[-1]})이 직전 회차와 같음")
+        cpos = [i for i, x in enumerate(base) if x == "close"]
+        prevpos = [[i for i, x in enumerate(shot_seq(pd)) if x.split(":")[0] == "close"] for _, pd in recent[:2]]
+        if cpos and len(prevpos) == 2 and all(p == cpos for p in prevpos):
+            W.append(f"연출: 클로즈업 위치({cpos[0]+1}컷)가 직전 2회차와 같음")
+        ends = [shot_seq(pd)[-1] for _, pd in recent[:2]]
+        if len(ends) == 2 and seq and all(e == seq[-1] for e in ends):
+            W.append(f"연출: 마지막 컷({seq[-1]})이 3회차 연속 같음")
+    return E, W
+
+
 def main():
     a = sys.argv[1:]
     path = a[0] if a and not a[0].startswith("--") else "today.json"
@@ -314,6 +392,7 @@ def main():
         E.append(f"형식: {e}")
     indep = json.load(open(a[a.index("--indep") + 1], encoding="utf-8")) if "--indep" in a else None
     e, w = check_numbers(d, indep); E += e; W += w
+    e, w = check_variety(d); E += e; W += w
     if "--no-layout" not in a and not any(x.startswith("형식") for x in E):
         e, w = check_layout(d, path); E += e; W += w
     res = {"ok": not E, "errors": E, "warnings": W}
