@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Owl, Kim, INK } from "./chars.jsx";
+import { Owl, Kim, INK, star } from "./chars.jsx";
 
 export const W = 1080, H = 1350;
 export const FONT = "'Jua', 'Noto Sans KR', sans-serif";
@@ -134,9 +134,86 @@ export const TREND = {
   flat: "M-20 660 L170 620 L300 700 L460 640 L620 700 L790 630 L1100 680",
 };
 
+
+/* ---------- 장소 배경 (연한 선화) ---------- */
+export const BG_LIST = [["none", "없음"], ["subway", "출근길 지하철"], ["office", "사무실"], ["bedroom", "새벽 침실"], ["cafe", "카페"], ["rain", "비 오는 거리"]];
+const BG_AUTO = { subway_blank: "subway", office_peek: "office", lunch: "office", laptop: "office", bed_shock: "bedroom", blanket_hide: "bedroom", sleepy: "bedroom", coffee: "cafe", umbrella: "rain", crying: "rain" };
+export function resolveBg(cut) {
+  const b = cut.bg || "none";
+  if (b !== "auto") return b;
+  const keys = [];
+  if (cut.cast !== "owl") keys.push(cut.kim.expr);
+  if (cut.cast !== "kim") keys.push(cut.owl.expr);
+  for (const k of keys) if (BG_AUTO[k]) return BG_AUTO[k];
+  return "none";
+}
+const BL = { fill: "#fff", fillOpacity: 0.55, stroke: INK, strokeOpacity: 0.22, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" };
+const BS = { fill: "none", stroke: INK, strokeOpacity: 0.22, strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round" };
+function Backdrop({ kind, P }) {
+  if (kind === "subway") return (
+    <g>
+      <rect x={0} y={560} width={W} height={640} fill="#fff" opacity={0.35} />
+      <path d="M0 600 L1080 600" {...BS} strokeWidth={10} />
+      {[150, 330, 750, 930].map((x) => <g key={x}><path d={`M${x} 600 L${x} 640`} {...BS} /><circle cx={x} cy={662} r={22} {...BS} /></g>)}
+      {[60, 400, 740].map((x) => <rect key={x} x={x} y={700} width={280} height={180} rx={36} {...BL} fill="#E6F1FB" />)}
+      {[60, 400, 740].map((x) => <path key={x} d={`M${x + 40} ${740} L${x + 110} ${700}`} {...BS} strokeOpacity={0.12} strokeWidth={14} />)}
+      <rect x={40} y={1010} width={1000} height={70} rx={30} {...BL} fill={P} fillOpacity={0.12} />
+      <path d="M40 600 L40 1190 M1040 600 L1040 1190" {...BS} strokeWidth={8} />
+      <path d="M0 1192 L1080 1192" {...BS} />
+    </g>
+  );
+  if (kind === "office") return (
+    <g>
+      <rect x={70} y={570} width={270} height={300} rx={10} {...BL} fill="#EAF4FF" />
+      {[610, 650, 690, 730, 770, 810].map((y) => <path key={y} d={`M84 ${y} L326 ${y}`} {...BS} strokeWidth={4} />)}
+      <circle cx={930} cy={650} r={62} {...BL} />
+      <path d="M930 650 L930 610 M930 650 L898 668" {...BS} strokeWidth={6} />
+      <rect x={0} y={880} width={W} height={300} fill="#fff" opacity={0.3} />
+      {[0, 270, 540, 810].map((x) => <rect key={x} x={x + 10} y={880} width={250} height={300} rx={14} {...BL} fill={P} fillOpacity={0.08} />)}
+      <path d="M960 1180 L950 1100 L1030 1100 L1020 1180 Z" {...BL} fill="#F3E3D3" />
+      <path d="M990 1100 C 960 1040 940 1020 950 990 M990 1100 C 1000 1030 1030 1010 1040 990 M990 1100 C 990 1040 990 1010 995 980" {...BS} stroke="#5E9E6E" strokeOpacity={0.5} strokeWidth={8} />
+    </g>
+  );
+  if (kind === "bedroom") return (
+    <g>
+      <rect x={0} y={560} width={W} height={640} fill="#3B3F6B" opacity={0.08} />
+      <rect x={80} y={590} width={330} height={260} rx={14} {...BL} fill="#2F3560" fillOpacity={0.55} />
+      <path d="M245 590 L245 850 M80 720 L410 720" {...BS} stroke="#fff" strokeOpacity={0.6} strokeWidth={6} />
+      <path d="M180 640 A44 44 0 1 0 214 704 A34 34 0 1 1 180 640 Z" fill="#FFE9A8" opacity={0.95} />
+      {[[320, 640], [360, 690], [300, 790], [130, 780]].map(([x, y], i) => <path key={i} d={star(x, y, 10, 4)} fill="#FFE9A8" />)}
+      <path d="M60 580 Q90 720 60 870 M430 580 Q400 720 430 870" {...BS} stroke={P} strokeOpacity={0.35} strokeWidth={14} />
+      <rect x={880} y={1040} width={140} height={150} rx={14} {...BL} />
+      <path d="M950 1040 L950 900 M900 900 L1000 900 L980 840 L920 840 Z" {...BS} />
+      <ellipse cx={950} cy={870} rx={70} ry={50} fill="#FFE9A8" opacity={0.35} />
+    </g>
+  );
+  if (kind === "cafe") return (
+    <g>
+      {[200, 540, 880].map((x) => <g key={x}><path d={`M${x} 560 L${x} 610`} {...BS} /><path d={`M${x - 46} 650 Q${x} 590 ${x + 46} 650 Z`} {...BL} fill="#FFE9A8" fillOpacity={0.7} /><ellipse cx={x} cy={672} rx={60} ry={18} fill="#FFE9A8" opacity={0.35} /></g>)}
+      <rect x={760} y={720} width={260} height={200} rx={16} {...BL} fill="#4B4F45" fillOpacity={0.35} />
+      {[760, 800, 840, 880].map((y) => <path key={y} d={`M790 ${y} L${y === 760 ? 960 : 930} ${y}`} {...BS} stroke="#fff" strokeOpacity={0.7} strokeWidth={6} />)}
+      <rect x={0} y={1080} width={W} height={110} fill="#E8C9A0" opacity={0.35} />
+      <path d="M0 1080 L1080 1080" {...BS} />
+      {[100, 180].map((x) => <path key={x} d={`M${x} 1080 L${x + 8} 1020 L${x + 52} 1020 L${x + 60} 1080`} {...BL} />)}
+    </g>
+  );
+  if (kind === "rain") return (
+    <g>
+      <rect x={0} y={560} width={W} height={640} fill="#6C7A91" opacity={0.08} />
+      {[[160, 600, 1.2], [520, 580, 1.5], [880, 610, 1.1]].map(([x, y, sc], i) => (
+        <path key={i} transform={`translate(${x} ${y}) scale(${sc})`} d="M-70 20 C -90 20 -90 -10 -66 -12 C -64 -40 -20 -46 -8 -22 C 10 -44 56 -36 54 -6 C 80 -6 82 20 60 20 Z" {...BL} fill="#C9D3E2" fillOpacity={0.7} />
+      ))}
+      {Array.from({ length: 26 }, (_, i) => { const x = 40 + (i * 157) % 1000, y = 680 + ((i * 89) % 420); return <path key={i} d={`M${x} ${y} l-14 34`} stroke="#7FB8E6" strokeWidth={5} strokeLinecap="round" opacity={0.6} />; })}
+      {[[200, 1180, 120], [820, 1176, 150]].map(([x, y, r], i) => <ellipse key={i} cx={x} cy={y} rx={r} ry={14} fill="#BFE0F7" opacity={0.6} />)}
+    </g>
+  );
+  return null;
+}
+
 export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
   const lay = useMemo(() => layoutCut(cut, theme, ticker, idx, total, asof), [cut, theme, ticker, idx, total, asof]);
   const P = theme.point;
+  const bgKind = resolveBg(cut);
   return (
     <svg id={id} viewBox={`0 0 ${W} ${H}`} width={W} height={H} xmlns="http://www.w3.org/2000/svg" className="cut-svg" role="img" aria-label={`${idx + 1}컷: ${cut.title}`}>
       <defs>
@@ -146,8 +223,8 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
       </defs>
       <rect width={W} height={H} fill={theme.bg} />
       <rect width={W} height={H} fill={`url(#dots-${id})`} />
-      <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />
-      <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" />
+      {bgKind === "none" && <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />}
+      {bgKind === "none" ? <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" /> : <Backdrop kind={bgKind} P={P} />}
       <ellipse cx={W / 2} cy={1196} rx={cut.cast === "both" ? 460 : 300} ry={24} fill={P} opacity="0.13" />
 
       <rect x={56} y={46} width={lay.chipW} height={56} rx={28} fill={P} />

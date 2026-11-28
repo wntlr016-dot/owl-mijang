@@ -11,6 +11,7 @@ from PIL import Image
 REPO = "wntlr016-dot/owl-mijang"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWL = {"explain","coffee","shock","celebrate","sigh","chart","news","sleepy","wink","dizzy","deadpan","facepalm","yawn","laptop","umbrella","pat"}
+BGS = {"none","auto","subway","office","bedroom","cafe","rain"}
 KIM = {"bed_shock","happy","crying","subway_blank","question","pray","angry","empty_wallet","office_peek","fire_buy","group_chat","lunch","card_bill","shrug","nervous","blanket_hide"}
 
 def chrome():
@@ -27,6 +28,7 @@ def check(d):
     assert isinstance(d.get("cuts"), list) and 2 <= len(d["cuts"]) <= 8, "cuts는 2~8개"
     for c in d["cuts"]:
         assert c["cast"] in ("owl","kim","both"), "cast"
+        assert c.get("bg", "none") in BGS, f"bg 값: {c.get('bg')}"
         assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
     cards = d.get("cards") or {}
     for k, n in (("numbers", 3), ("schedule", 2)):

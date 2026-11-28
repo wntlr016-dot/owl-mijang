@@ -8,7 +8,7 @@ const CHEEK = "#FF9FB2";
 const SWEAT = "#A8DBFF";
 const CONF = ["#FF8FA3", "#FFD84D", "#7ED6A5", "#8EC5FF", "#C9A7FF", "#FFB37A"];
 
-const star = (cx, cy, R, r) => {
+export const star = (cx, cy, R, r) => {
   let d = "";
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r : R;

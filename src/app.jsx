@@ -9,6 +9,7 @@ function normalizeScript(j) {
   const cuts = j.cuts.map((c) => ({
     title: str(c && c.title, 60),
     cast: ["owl", "kim", "both"].includes(c && c.cast) ? c.cast : "both",
+    bg: ["auto", ...BG_LIST.map((b) => b[0])].includes(c && c.bg) ? c.bg : "none",
     owl: { expr: OWL_KEYS.includes(c && c.owl && c.owl.expr) ? c.owl.expr : "explain", line: str(c && c.owl && c.owl.line, 200) },
     kim: { expr: KIM_KEYS.includes(c && c.kim && c.kim.expr) ? c.kim.expr : "question", line: str(c && c.kim && c.kim.line, 200) },
   }));
@@ -24,7 +25,7 @@ function normalizeScript(j) {
   };
 }
 
-import { W, H, FONT, THEMES, est, wrap, fit, clamp, layoutCut, CutSVG, SlideSVG, slideLayout, buildSlides, CARD_DEFAULT, cardsFromJson } from "./cut.jsx";
+import { W, H, FONT, THEMES, est, wrap, fit, clamp, layoutCut, CutSVG, SlideSVG, slideLayout, buildSlides, CARD_DEFAULT, cardsFromJson, BG_LIST } from "./cut.jsx";
 const SAMPLE_OLD = [
   {
     title: "실적 역대급인데 주가는 -8%?!",
@@ -150,7 +151,7 @@ function loadState() {
   return null;
 }
 
-const NEW_CUT = { title: "새 컷 제목", cast: "both", owl: { expr: "explain", line: "" }, kim: { expr: "question", line: "" } };
+const NEW_CUT = { title: "새 컷 제목", cast: "both", bg: "auto", owl: { expr: "explain", line: "" }, kim: { expr: "question", line: "" } };
 const OFF_CARDS = { numbers: { ...CARD_DEFAULT.numbers, on: false }, schedule: { ...CARD_DEFAULT.schedule } };
 
 function App() {
@@ -334,6 +335,13 @@ function App() {
               <label className="field">
                 <span>상단 후킹 제목</span>
                 <input id="f-title" value={cut.title} onChange={(e) => update({ title: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>배경</span>
+                <select value={cut.bg || "none"} onChange={(e) => update({ bg: e.target.value })}>
+                  <option value="auto">자동 (표정에 맞춰)</option>
+                  {BG_LIST.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
               </label>
               <div className="field">
                 <span>등장 캐릭터</span>
