@@ -378,6 +378,16 @@ def check_variety(d):
         ends = [shot_seq(pd)[-1] for _, pd in recent[:2]]
         if len(ends) == 2 and seq and all(e == seq[-1] for e in ends):
             W.append(f"연출: 마지막 컷({seq[-1]})이 3회차 연속 같음")
+    # 질문 → 다음 컷 대사로 답했는지(마지막 컷 제외)
+    cuts = d.get("cuts", [])
+    for i, c in enumerate(cuts[:-1]):
+        for w in ("owl", "kim"):
+            line = (c.get(w) or {}).get("line", "").strip()
+            if line.endswith("?") or line.endswith("?)"):
+                other = "kim" if w == "owl" else "owl"
+                nxt = cuts[i + 1]
+                if not (nxt.get(other) or {}).get("line", "").strip():
+                    W.append(f"연출: {i+1}컷 질문('{line.splitlines()[-1]}')에 {i+2}컷에서 대사로 답하지 않음 — 답을 대사로")
     return E, W
 
 
