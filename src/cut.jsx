@@ -67,7 +67,7 @@ export function bubblePath(x, y, w, h) {
 export function layoutCut(cut, theme, ticker, idx, total, asof) {
   const texts = [];
   const chipFs = 28, chipW = est(theme.chip, chipFs) + 52;
-  texts.push({ t: theme.chip, x: 56 + chipW / 2, y: 74, fs: chipFs, fill: "#fff" });
+  texts.push({ t: theme.chip, x: 56 + chipW / 2, y: 74, fs: chipFs, fill: "#fff", role: "chip" });
   const pg = `${idx + 1}/${total}`, pgW = est(pg, 30) + 48;
   texts.push({ t: pg, x: W - 56 - pgW / 2, y: 74, fs: 30, fill: INK });
 
@@ -76,7 +76,7 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
   const highlights = [];
   tf.lines.forEach((l, i) => {
     const y = ty + i * tlh, w = est(l, tf.fs);
-    texts.push({ t: l, x: W / 2, y, fs: tf.fs, fill: INK });
+    texts.push({ t: l, x: W / 2, y, fs: tf.fs, fill: INK, role: "title" });
     if (l.trim()) highlights.push({ x: W / 2 - w / 2 - 14, y: y + tf.fs * 0.14, w: w + 28, h: tf.fs * 0.34 });
   });
   const titleBottom = ty + (tf.lines.length - 1) * tlh + tf.fs * 0.55;
@@ -123,7 +123,7 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
   segs.forEach((x, i) => {
     const sw = ws[i] * tfs + pad + extra;
     const fill = /-\s?\d|▼/.test(x) ? "#8CC4FF" : /\+\s?\d|▲/.test(x) ? "#FF9C9C" : "#FFFFFF";
-    texts.push({ t: x, x: cx + sw / 2, y: 1258, fs: tfs, fill });
+    texts.push({ t: x, x: cx + sw / 2, y: 1258, fs: tfs, fill, role: "ticker", seg: [cx, cx + sw] });
     cx += sw;
     if (i < segs.length - 1) dividers.push(cx);
   });
@@ -278,7 +278,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
       </>}
 
       {lay.chars.filter((c) => showChar(c.who)).map((c, i) => (
-        <g key={i} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
+        <g key={i} data-char={c.who} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
           {c.who === "owl" ? <Owl pose={c.expr} accent={P} trend={theme.trend} /> : <Kim pose={c.expr} accent={P} trend={theme.trend} />}
         </g>
       ))}
@@ -287,7 +287,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         const [tx, ty] = b.tip, by = b.y + b.h;
         const bc = clamp(tx + (tx < W / 2 ? 26 : -26), b.x + 70, b.x + b.w - 70);
         return (
-          <g key={i}>
+          <g key={i} data-bubble={b.who} data-box={[b.x, b.y, b.w, b.h].map((v) => v.toFixed(1)).join(",")}>
             <path d={bubblePath(b.x + 8, b.y + 10, b.w, b.h)} fill={INK} opacity="0.12" />
             <path d={bubblePath(b.x, b.y, b.w, b.h)} fill="#fff" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
             <path d={`M${bc - 30} ${by - 12} L${bc - 30} ${by + 1} Q${(bc + tx) / 2 - 8} ${(by + ty) / 2} ${tx} ${ty} Q${(bc + tx) / 2 + 12} ${(by + ty) / 2 - 4} ${bc + 30} ${by + 1} L${bc + 30} ${by - 12} Z`} fill="#fff" />
@@ -302,7 +302,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
       ))}
 
       {lay.texts.filter((t) => (t.who ? showBub(t.who) : base)).map((t, i) => (
-        <text key={i} data-tx="1" x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>
+        <text key={i} data-tx="1" data-role={t.role || ""} data-who={t.who || ""} data-seg={t.seg ? t.seg.map((v) => v.toFixed(1)).join(",") : ""} x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>
           {t.t}
         </text>
       ))}
@@ -345,7 +345,7 @@ export function layoutCard(kind, card, theme, idx, total, asof) {
   texts.push({ t: pg, x: W - 56 - pgW / 2, y: 74, fs: 30, fill: INK });
   const tf = fit(card.title || " ", 960, [70, 62, 54], 1);
   const tw = est(tf.lines[0], tf.fs);
-  texts.push({ t: tf.lines[0], x: W / 2, y: 180, fs: tf.fs, fill: INK });
+  texts.push({ t: tf.lines[0], x: W / 2, y: 180, fs: tf.fs, fill: INK, role: "title" });
   const highlights = [{ x: W / 2 - tw / 2 - 14, y: 180 + tf.fs * 0.14, w: tw + 28, h: tf.fs * 0.34 }];
   const cols = kind === "numbers" ? 3 : 2;
   const rows = parseRows(card.text, cols);
@@ -363,7 +363,7 @@ export function layoutCard(kind, card, theme, idx, total, asof) {
         const cf = Math.min(fs - 4, 38);
         cw = Math.max(150, est(r[2], cf) + 40);
         rects.push({ x: 960 - cw, y: cy - cf * 0.8, w: cw, h: cf * 1.6, fill: chgColor(r[2]) });
-        texts.push({ t: r[2], x: 960 - cw / 2, y: cy, fs: cf, fill: "#fff" });
+        texts.push({ t: r[2], x: 960 - cw / 2, y: cy, fs: cf, fill: "#fff", role: "pill" });
       }
       const vx = Math.min(740, 960 - cw - 24);
       r[1] = noDecimal(r[1]);
@@ -372,7 +372,7 @@ export function layoutCard(kind, card, theme, idx, total, asof) {
     } else {
       const tf2 = Math.min(fs - 4, 36), tw2 = Math.max(150, est(r[0], tf2) + 40);
       rects.push({ x: 110, y: cy - tf2 * 0.8, w: tw2, h: tf2 * 1.6, fill: theme.point });
-      texts.push({ t: r[0], x: 110 + tw2 / 2, y: cy, fs: tf2, fill: "#fff" });
+      texts.push({ t: r[0], x: 110 + tw2 / 2, y: cy, fs: tf2, fill: "#fff", role: "pill" });
       const x0 = 110 + tw2 + 28, mf = fit(r[1], 960 - x0, [fs, fs - 6, fs - 12, fs - 18], 1).fs;
       texts.push({ t: r[1], x: x0, y: cy, fs: mf, fill: INK, anchor: "start" });
     }
@@ -400,14 +400,14 @@ export function CardSVG({ kind, card, theme, idx, total, id, asof }) {
       <rect x={W - 56 - lay.pgW} y={46} width={lay.pgW} height={56} rx={28} fill="#fff" stroke={INK} strokeWidth="4" />
       {lay.highlights.map((h, i) => <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={10} fill={P} opacity="0.26" />)}
       <rect x={78} y={lay.top + 10} width={924} height={lay.panelH} rx={40} fill={INK} opacity="0.1" />
-      <rect x={70} y={lay.top} width={924} height={lay.panelH} rx={40} fill="#fff" stroke={INK} strokeWidth="6" />
+      <rect data-panel="1" x={70} y={lay.top} width={924} height={lay.panelH} rx={40} fill="#fff" stroke={INK} strokeWidth="6" />
       {lay.lines.map((y, i) => <path key={i} d={`M110 ${y} L954 ${y}`} stroke={INK} strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" opacity="0.35" />)}
-      {lay.rects.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} rx={r.h / 2} fill={r.fill} />)}
+      {lay.rects.map((r, i) => <rect key={i} data-pill="1" x={r.x} y={r.y} width={r.w} height={r.h} rx={r.h / 2} fill={r.fill} />)}
       <g transform={`translate(${kind === "numbers" ? 870 : 860} 1060) scale(0.36)`}>
         {kind === "numbers" ? <Owl pose="chart" accent={P} trend={theme.trend} /> : <Kim pose="office_peek" accent={P} trend={theme.trend} />}
       </g>
       {lay.texts.map((t, i) => (
-        <text key={i} data-tx="1" x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>{t.t}</text>
+        <text key={i} data-tx="1" data-role={t.role || ""} data-who={t.who || ""} data-seg={t.seg ? t.seg.map((v) => v.toFixed(1)).join(",") : ""} x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>{t.t}</text>
       ))}
     </svg>
   );

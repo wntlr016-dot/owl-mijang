@@ -22,13 +22,14 @@ FRAME_HTML = """<!doctype html><html><head><meta charset="utf-8"><link rel="styl
 <style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Jua,sans-serif;background:__BG__}
 .top{position:absolute;top:0;left:0;right:0;height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
 .chip{background:#2D2424;color:#fff;font-size:34px;padding:10px 28px;border-radius:40px}
-.t{font-size:66px;color:#2D2424}.t b{color:__P__;font-weight:400}
+.t{font-size:66px;color:#2D2424;white-space:nowrap}.t b{color:__P__;font-weight:400}
 .bot{position:absolute;top:1478px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:22px}
 .bar{display:flex;gap:10px}.bar i{width:__BW__px;height:12px;border-radius:6px;background:#2D242422}.bar i.on{background:__P__}
 .msg{font-size:40px;color:#2D2424}</style></head><body>
 <div class="top"><div class="chip">__CHIP__</div><div class="t">__HOOK__</div></div>
 <div class="bot"><div class="bar" id="bar"></div><div class="msg" id="msg"></div></div>
-<script>const i=+new URLSearchParams(location.search).get('i'),n=__N__;
+<script>{const t=document.querySelector('.t');let f=66;while(t.scrollWidth>1000&&f>36){f-=2;t.style.fontSize=f+'px';}}
+const i=+new URLSearchParams(location.search).get('i'),n=__N__;
 document.getElementById('bar').innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('');
 document.getElementById('msg').textContent=i<n-1?'끝까지 보면 __END__ 📊':'저장해 두고 다시 보기 🦉';</script></body></html>"""
 
