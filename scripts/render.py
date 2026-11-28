@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""today.json -> posts/<id>/1.jpg..N.jpg (1080x1350, JPEG)
+
+사용법: python3 scripts/render.py today.json
+- 표정 키·컷 수·해시태그 개수를 검사한 뒤 헤드리스 크롬으로 컷마다 스크린샷을 찍어 JPEG로 저장한다.
+- 출력 경로와 raw.githubusercontent.com 공개 URL을 출력한다.
+"""
+import json, os, re, shutil, subprocess, sys
+from PIL import Image
+
+REPO = "wntlr016-dot/owl-mijang"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OWL = {"explain","coffee","shock","celebrate","sigh","chart","news","sleepy","wink","dizzy"}
+KIM = {"bed_shock","happy","crying","subway_blank","question","pray","angry","empty_wallet","office_peek","fire_buy"}
+
+def chrome():
+    for c in ("google-chrome", "chromium", "chromium-browser"):
+        if shutil.which(c): return c
+    sys.exit("크롬을 찾을 수 없어요")
+
+def check(d):
+    assert d.get("theme") in ("bull","bear","flat"), "theme"
+    assert isinstance(d.get("cuts"), list) and len(d["cuts"]) == 4, "cuts는 4개"
+    for c in d["cuts"]:
+        assert c["cast"] in ("owl","kim","both"), "cast"
+        assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
+    tags = re.findall(r"#\S+", d.get("caption",""))
+    assert len(tags) <= 5, f"해시태그 {len(tags)}개(5개 이하)"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.get("id","")), "id는 YYYY-MM-DD"
+
+def main(path):
+    d = json.load(open(path, encoding="utf-8")); check(d)
+    rdir = os.path.join(ROOT, "render")
+    with open(os.path.join(rdir, "data.js"), "w", encoding="utf-8") as f:
+        f.write("window.TODAY=" + json.dumps(d, ensure_ascii=False).replace("<", "\\u003c") + ";")
+    out = os.path.join(ROOT, "posts", d["id"]); os.makedirs(out, exist_ok=True)
+    tmp = os.path.join(rdir, "tmp"); os.makedirs(tmp, exist_ok=True)
+    urls = []
+    for i in range(len(d["cuts"])):
+        png = os.path.join(tmp, f"{i+1}.png")
+        subprocess.run([chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+                        "--allow-file-access-from-files", "--window-size=1080,1350", "--virtual-time-budget=6000",
+                        f"--screenshot={png}", f"file://{rdir}/render.html?i={i}"],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+        im = Image.open(png).convert("RGB")
+        assert im.size == (1080, 1350), im.size
+        jpg = os.path.join(out, f"{i+1}.jpg"); im.save(jpg, "JPEG", quality=92, optimize=True)
+        urls.append(f"https://raw.githubusercontent.com/{REPO}/main/posts/{d['id']}/{i+1}.jpg")
+    shutil.copy(path, os.path.join(out, "today.json"))
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(json.dumps({"dir": out, "image_urls": urls}, ensure_ascii=False, indent=1))
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "today.json")
