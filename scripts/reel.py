@@ -33,7 +33,7 @@ FRAME_HTML = """<!doctype html><html><head><meta charset="utf-8"><link rel="styl
 <script>{const t=document.querySelector('.t');let f=66;while(t.scrollWidth>1000&&f>36){f-=2;t.style.fontSize=f+'px';}}
 const i=+new URLSearchParams(location.search).get('i'),n=__N__;
 document.getElementById('bar').innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('');
-document.getElementById('msg').textContent=i<n-1?'끝까지 보면 __END__ 📊':'저장해 두고 다시 보기 🦉';</script></body></html>"""
+document.getElementById('msg').textContent=i<n-1?'끝까지 보면 __END__':'저장해 두고 다시 보기 🦉';</script></body></html>"""
 
 THEME = {"bull": ("#FFE3E3", "#E53935"), "bear": ("#E1EEFF", "#1E88E5"), "flat": ("#FFF3D6", "#F59E0B")}
 
@@ -68,7 +68,7 @@ def main(path, out=None):
             .replace("__BW__", str(min(110, (760 - 10 * (n - 1)) // n)))
             .replace("__CHIP__", f"밤새미의 주말 브리핑 · {d['date']}" if d.get("market") == "wk" else f"밤새미의 1분 {'국장' if kr else '미장'} · {d['date']}")
             .replace("__HOOK__", hook_html(d))
-            .replace("__END__", "이번 주 일정" if d.get("market") == "wk" else ("오늘의 국장 지수" if kr else "오늘의 지수 정리")))
+            .replace("__END__", "이번 주 일정 📅" if d.get("market") == "wk" else ("오늘의 국장 지수 📊" if kr else "오늘의 지수 정리 📊")))
     shutil.copytree(os.path.join(rdir, "fonts"), os.path.join(tmp, "fonts"))
     open(os.path.join(tmp, "frame.html"), "w", encoding="utf-8").write(html)
 
