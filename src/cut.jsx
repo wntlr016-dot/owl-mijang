@@ -82,20 +82,20 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
   const titleBottom = ty + (tf.lines.length - 1) * tlh + tf.fs * 0.55;
 
   const bubbles = [], chars = [];
-  const mkBubble = (line, cxWant, top, maxW, sizes, maxLines, minW, capW) => {
+  const mkBubble = (who, line, cxWant, top, maxW, sizes, maxLines, minW, capW) => {
     if (!String(line || "").trim()) return null;
     const f = fit(line, maxW, sizes, maxLines);
     const lh = f.fs * 1.32;
     const bw = clamp(Math.max(...f.lines.map((l) => est(l, f.fs))) + 110, minW, capW);
     const bh = f.lines.length * lh + 80;
     const bx = clamp(cxWant - bw / 2, 36, W - 36 - bw);
-    f.lines.forEach((l, i) => texts.push({ t: l, x: bx + bw / 2, y: top + (bh - f.lines.length * lh) / 2 + lh * (i + 0.5), fs: f.fs, fill: INK }));
-    return { x: bx, y: top, w: bw, h: bh };
+    f.lines.forEach((l, i) => texts.push({ t: l, x: bx + bw / 2, y: top + (bh - f.lines.length * lh) / 2 + lh * (i + 0.5), fs: f.fs, fill: INK, who }));
+    return { x: bx, y: top, w: bw, h: bh, who };
   };
 
   if (cut.cast === "both") {
-    const b1 = mkBubble(cut.owl.line, 285, titleBottom + 36, 390, [44, 40, 36, 32], 4, 280, 480);
-    const b2 = mkBubble(cut.kim.line, 795, titleBottom + 84, 390, [44, 40, 36, 32], 4, 280, 480);
+    const b1 = mkBubble("owl", cut.owl.line, 285, titleBottom + 36, 390, [44, 40, 36, 32], 4, 280, 480);
+    const b2 = mkBubble("kim", cut.kim.line, 795, titleBottom + 84, 390, [44, 40, 36, 32], 4, 280, 480);
     const bottom = Math.max(b1 ? b1.y + b1.h : 0, b2 ? b2.y + b2.h : 0);
     const y = Math.max(680, bottom + 52 - 96);
     const s = Math.min(0.94, (1206 - y) / 556);
@@ -105,7 +105,7 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
     if (b2) bubbles.push({ ...b2, tip: [812 - 20, Math.min(b2.y + b2.h + 52, y + 120 * s)] });
   } else {
     const who = cut.cast === "kim" ? "kim" : "owl";
-    const b = mkBubble(cut[who].line, W / 2, titleBottom + 42, 820, [52, 46, 40, 36], 4, 380, 980);
+    const b = mkBubble(who, cut[who].line, W / 2, titleBottom + 42, 820, [52, 46, 40, 36], 4, 380, 980);
     const bottom = b ? b.y + b.h : titleBottom;
     const y = Math.max(648, bottom + 58 - 100);
     const s = Math.min(1, (1206 - y) / 556);
@@ -245,7 +245,10 @@ function Backdrop({ kind, P }) {
   return null;
 }
 
-export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
+export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full" }) {
+  const full = layer === "full", base = full || layer === "base";
+  const showChar = (w) => full || layer === "c-" + w;
+  const showBub = (w) => full || layer === "b-" + w;
   const lay = useMemo(() => layoutCut(cut, theme, ticker, idx, total, asof), [cut, theme, ticker, idx, total, asof]);
   const P = theme.point;
   const bgKind = resolveBg(cut);
@@ -256,6 +259,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
           <circle cx="18" cy="18" r="2.8" fill={P} opacity="0.16" />
         </pattern>
       </defs>
+      {base && <>
       <rect width={W} height={H} fill={theme.bg} />
       <rect width={W} height={H} fill={`url(#dots-${id})`} />
       {theme.dusk && (<>
@@ -271,14 +275,15 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
       {lay.highlights.map((h, i) => (
         <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={10} fill={P} opacity="0.26" />
       ))}
+      </>}
 
-      {lay.chars.map((c, i) => (
+      {lay.chars.filter((c) => showChar(c.who)).map((c, i) => (
         <g key={i} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
           {c.who === "owl" ? <Owl pose={c.expr} accent={P} trend={theme.trend} /> : <Kim pose={c.expr} accent={P} trend={theme.trend} />}
         </g>
       ))}
 
-      {lay.bubbles.map((b, i) => {
+      {lay.bubbles.filter((b) => showBub(b.who)).map((b, i) => {
         const [tx, ty] = b.tip, by = b.y + b.h;
         const bc = clamp(tx + (tx < W / 2 ? 26 : -26), b.x + 70, b.x + b.w - 70);
         return (
@@ -291,12 +296,12 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
         );
       })}
 
-      <rect x={50} y={1218} width={980} height={80} rx={40} fill={INK} />
-      {lay.dividers.map((x, i) => (
+      {base && <rect x={50} y={1218} width={980} height={80} rx={40} fill={INK} />}
+      {base && lay.dividers.map((x, i) => (
         <path key={i} d={`M${x} 1240 L${x} 1276`} stroke="#fff" strokeWidth="3" opacity="0.3" strokeLinecap="round" />
       ))}
 
-      {lay.texts.map((t, i) => (
+      {lay.texts.filter((t) => (t.who ? showBub(t.who) : base)).map((t, i) => (
         <text key={i} data-tx="1" x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>
           {t.t}
         </text>
@@ -408,9 +413,9 @@ export function CardSVG({ kind, card, theme, idx, total, id, asof }) {
   );
 }
 
-export function SlideSVG({ slide, theme, ticker, idx, total, id, asof }) {
+export function SlideSVG({ slide, theme, ticker, idx, total, id, asof, layer }) {
   return slide.kind === "cut"
-    ? <CutSVG id={id} cut={slide.cut} theme={theme} ticker={ticker} idx={idx} total={total} asof={asof} />
+    ? <CutSVG id={id} cut={slide.cut} theme={theme} ticker={ticker} idx={idx} total={total} asof={asof} layer={layer} />
     : <CardSVG id={id} kind={slide.kind} card={slide.card} theme={theme} idx={idx} total={total} asof={asof} />;
 }
 export function slideLayout(slide, theme, ticker, idx, total, asof) {
