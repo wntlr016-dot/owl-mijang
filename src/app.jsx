@@ -195,7 +195,10 @@ function App() {
         const sc = normalizeScript(j);
         if (dead || !sc) return;
         setAuto(sc);
-        if (sc.id && sc.id !== lastAuto.current) { lastAuto.current = sc.id; applyScript(sc); setActive(0); }
+        let h = 0; const raw = JSON.stringify(j);
+        for (let k = 0; k < raw.length; k++) h = (h * 31 + raw.charCodeAt(k)) | 0;
+        const key = sc.id + ":" + h;
+        if (key !== lastAuto.current) { lastAuto.current = key; applyScript(sc); setActive(0); }
       })
       .catch(() => {});
     return () => { dead = true; };
