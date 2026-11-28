@@ -26,7 +26,7 @@ def check(d):
         assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
     tags = re.findall(r"#\S+", d.get("caption",""))
     assert len(tags) <= 5, f"해시태그 {len(tags)}개(5개 이하)"
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", d.get("id","")), "id는 YYYY-MM-DD"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}(-v\d+)?", d.get("id","")), "id는 YYYY-MM-DD"
 
 def main(path):
     d = json.load(open(path, encoding="utf-8")); check(d)
