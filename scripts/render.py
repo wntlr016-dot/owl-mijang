@@ -30,6 +30,14 @@ def check(d):
     for c in d["cuts"]:
         assert c["cast"] in ("owl","kim","both"), "cast"
         assert c.get("bg", "none") in BGS, f"bg 값: {c.get('bg')}"
+        assert c.get("shot", "medium") in ("full", "medium", "close", "ots", "phone"), f"shot 값: {c.get('shot')}"
+        assert c.get("shot") != "ots" or c["cast"] == "both", "ots(오버더숄더)는 cast both에서만"
+        assert c.get("focus", "owl") in ("owl", "kim"), "focus는 owl 또는 kim"
+        for w in ("owl", "kim"):
+            assert c[w].get("bubble", "say") in ("say", "shout", "think", "whisper"), f"bubble 값: {c[w].get('bubble')}"
+        assert c.get("shot") != "phone" or isinstance(c.get("phone"), dict), "phone 샷은 phone {title, big, sub} 필요"
+        assert len(str(c.get("sfx", ""))) <= 8, "sfx(효과 글자)는 8자 이하"
+        assert len(str(c.get("note", ""))) <= 26, "note(정보 박스)는 26자 이하"
         assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
     cards = d.get("cards") or {}
     for k, n in (("numbers", 3), ("schedule", 2)):

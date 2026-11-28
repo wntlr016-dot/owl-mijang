@@ -179,6 +179,10 @@ def check_numbers(d, indep=None):
         texts.append((f"{i+1}컷 제목", c.get("title", "")))
         for w in ("owl", "kim"):
             texts.append((f"{i+1}컷 {w}", (c.get(w) or {}).get("line", "")))
+        ph = c.get("phone") or {}
+        texts.append((f"{i+1}컷 휴대폰", " ".join(str(ph.get(k, "")) for k in ("title", "big", "sub"))))
+        texts.append((f"{i+1}컷 효과 글자", c.get("sfx", "")))
+        texts.append((f"{i+1}컷 정보 박스", c.get("note", "")))
     texts.append(("캡션", d.get("caption", "")))
     texts.append(("릴스 후킹", re.sub(r"<[^>]+>", "", d.get("reel_hook", ""))))
     for where, t in texts:

@@ -26,7 +26,7 @@ function runCheck() {
   const svg = document.querySelector("svg.cut-svg");
   const errors = [], warnings = [];
   const page = { x: 0, y: 0, w: 1080, h: 1350 };
-  const texts = [...svg.querySelectorAll("text[data-tx]")].map((el) => ({ el, t: el.textContent, role: el.dataset.role, who: el.dataset.who, seg: el.dataset.seg, b: box(el, svg) }));
+  const texts = [...svg.querySelectorAll("text[data-tx]")].filter((el) => el.textContent.trim()).map((el) => ({ el, t: el.textContent, role: el.dataset.role, who: el.dataset.who, seg: el.dataset.seg, b: box(el, svg) }));
   const bubbles = [...svg.querySelectorAll("[data-bubble]")].map((g) => { const [x, y, w, h] = g.dataset.box.split(",").map(Number); return { who: g.dataset.bubble, b: { x, y, w, h } }; });
   const chars = [...svg.querySelectorAll("[data-char]")].map((g) => ({ who: g.dataset.char, b: box(g, svg) }));
   const pills = [...svg.querySelectorAll("[data-pill]")].map((r) => box(r, svg));

@@ -79,36 +79,89 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
     texts.push({ t: l, x: W / 2, y, fs: tf.fs, fill: INK, role: "title" });
     if (l.trim()) highlights.push({ x: W / 2 - w / 2 - 14, y: y + tf.fs * 0.14, w: w + 28, h: tf.fs * 0.34 });
   });
-  const titleBottom = ty + (tf.lines.length - 1) * tlh + tf.fs * 0.55;
+  let titleBottom = ty + (tf.lines.length - 1) * tlh + tf.fs * 0.55;
+  // 정보 박스(내레이션 박스): 대사와 별도로 그 컷의 핵심 수치·사실 한 줄
+  let note = null;
+  if (cut.note && String(cut.note).trim()) {
+    const nf = fit(String(cut.note), 860, [34, 31, 28], 1);
+    const nw = Math.min(960, est(nf.lines[0], nf.fs) + 70), nh = 62;
+    note = { x: W / 2 - nw / 2, y: titleBottom + 14, w: nw, h: nh };
+    texts.push({ t: nf.lines[0], x: W / 2, y: note.y + nh / 2, fs: nf.fs, fill: INK, role: "note" });
+    titleBottom += nh + 18;
+  }
 
   const bubbles = [], chars = [];
-  const mkBubble = (who, line, cxWant, top, maxW, sizes, maxLines, minW, capW) => {
+  const mkBubble = (who, line, cxWant, top0, maxW, sizes, maxLines, minW, capW) => {
     if (!String(line || "").trim()) return null;
-    const f = fit(line, maxW, sizes, maxLines);
+    let top = top0;
+    const style = (cut[who] && cut[who].bubble) || "say";
+    const fat = style === "shout" || style === "think";
+    const f = fit(line, maxW - (fat ? 60 : 0), sizes, maxLines);
     const lh = f.fs * 1.32;
-    const bw = clamp(Math.max(...f.lines.map((l) => est(l, f.fs))) + 110, minW, capW);
+    const bw = clamp(Math.max(...f.lines.map((l) => est(l, f.fs))) + 110, minW, capW - (fat ? 60 : 0));
     const bh = f.lines.length * lh + 80;
-    const bx = clamp(cxWant - bw / 2, 36, W - 36 - bw);
+    const mg = fat ? 70 : 36;
+    const bx = clamp(cxWant - bw / 2, mg, W - mg - bw);
+    if (fat) top += 22;
     f.lines.forEach((l, i) => texts.push({ t: l, x: bx + bw / 2, y: top + (bh - f.lines.length * lh) / 2 + lh * (i + 0.5), fs: f.fs, fill: INK, who }));
-    return { x: bx, y: top, w: bw, h: bh, who };
+    return { x: bx, y: top, w: bw, h: bh, who, style, bottomPad: fat ? 30 : 0 };
   };
 
-  if (cut.cast === "both") {
+  const shot = cut.shot || "medium";
+  let focusPt = null, phone = null, sfx = null;
+  if (shot === "phone") {
+    // 휴대폰 화면 클로즈업: 손에 든 휴대폰 화면에 그날 숫자
+    const who = cut.focus || (cut.cast === "owl" ? "owl" : "kim");
+    const b = mkBubble(who, cut[who].line, W / 2 - 120, titleBottom + 30, 560, [46, 42, 38], 3, 300, 640);
+    const top = Math.max(500, (b ? b.y + b.h : titleBottom) + 40);
+    const ph = cut.phone || {};
+    const pw = 470, px = W / 2 - pw / 2 + 60;
+    phone = { x: px, y: top, w: pw, h: 1214 - top + 160, title: ph.title || "내 계좌", big: ph.big || "", sub: ph.sub || "", up: !/^[-−▼]/.test(String(ph.big || "").trim()), who };
+    if (b) bubbles.push({ ...b, tip: [px + 40, top + 30] });
+    focusPt = [px + pw / 2, top + 260];
+  } else if (shot === "close") {
+    // 클로즈업: 한 캐릭터만 크게, 얼굴 중심 + 집중선
+    const who = cut.focus || (cut.cast === "both" ? "kim" : cut.cast === "kim" ? "kim" : "owl");
+    const b = mkBubble(who, cut[who].line, W / 2, titleBottom + 34, 820, [50, 46, 42, 36], 4, 380, 980);
+    const bottom = b ? b.y + b.h : titleBottom;
+    const s = 1.72, y = Math.max(470, bottom + 24);
+    chars.push({ who, expr: cut[who].expr, x: W / 2 - 250 * s, y, s });
+    if (b) bubbles.push({ ...b, tip: [W / 2 + 40, Math.min(b.y + b.h + 46, y + 20)] });
+    focusPt = [W / 2, y + 190 * s];
+  } else if (shot === "ots" && cut.cast === "both") {
+    // 오버더숄더: 앞쪽 캐릭터는 크게·흐리게 화면 가장자리에 걸치고, 초점 캐릭터는 뒤쪽 중간 크기
+    const focus = cut.focus === "kim" ? "kim" : "owl", fg = focus === "owl" ? "kim" : "owl";
+    const fgLeft = focus === "owl" ? false : true;  // 초점 캐릭터 반대편에 앞쪽 캐릭터
+    const fx = fgLeft ? 700 : 380, gx = fgLeft ? 170 : W - 170;
+    const bf = mkBubble(focus, cut[focus].line, fx, titleBottom + 36, 480, [46, 42, 38, 34], 4, 300, 560);
+    const bg = mkBubble(fg, cut[fg].line, fgLeft ? 250 : W - 250, titleBottom + 70, 300, [40, 36, 32], 3, 240, 380);
+    const s1 = 0.8, y1 = Math.max(1150 - 540 * 0.8, (bf ? bf.y + bf.h : titleBottom) + 40);
+    chars.push({ who: focus, expr: cut[focus].expr, x: fx - 250 * s1, y: y1, s: s1 });
+    const s2 = 1.5, y2 = 800;
+    chars.push({ who: fg, expr: cut[fg].expr, x: gx - 250 * s2, y: y2, s: s2, blur: true });
+    if (bf) bubbles.push({ ...bf, tip: [fx + (fgLeft ? -10 : 10), Math.min(bf.y + bf.h + 50, y1 + 40)] });
+    if (bg) bubbles.push({ ...bg, tip: [gx + (fgLeft ? 40 : -40), Math.min(bg.y + bg.h + 50, y2)] });
+  } else if (cut.cast === "both") {
+    const full = shot === "full";
     const b1 = mkBubble("owl", cut.owl.line, 285, titleBottom + 36, 390, [44, 40, 36, 32], 4, 280, 480);
     const b2 = mkBubble("kim", cut.kim.line, 795, titleBottom + 84, 390, [44, 40, 36, 32], 4, 280, 480);
     const bottom = Math.max(b1 ? b1.y + b1.h : 0, b2 ? b2.y + b2.h : 0);
-    const y = Math.max(680, bottom + 52 - 96);
-    const s = Math.min(0.94, (1206 - y) / 556);
-    chars.push({ who: "owl", expr: cut.owl.expr, x: 272 - 250 * s, y, s });
-    chars.push({ who: "kim", expr: cut.kim.expr, x: 818 - 250 * s, y, s });
-    if (b1) bubbles.push({ ...b1, tip: [280 + 20, Math.min(b1.y + b1.h + 52, y + 120 * s)] });
-    if (b2) bubbles.push({ ...b2, tip: [812 - 20, Math.min(b2.y + b2.h + 52, y + 120 * s)] });
+    const y0 = Math.max(680, bottom + 52 - 96);
+    const s = full ? 0.58 : Math.min(0.94, (1206 - y0) / 556);
+    const y = full ? 1196 - 540 * s : y0;
+    const ox = full ? 330 : 272, kx = full ? 760 : 818;
+    chars.push({ who: "owl", expr: cut.owl.expr, x: ox - 250 * s, y, s });
+    chars.push({ who: "kim", expr: cut.kim.expr, x: kx - 250 * s, y, s });
+    if (b1) bubbles.push({ ...b1, tip: [ox + 8 + 20, Math.min(b1.y + b1.h + 52, y + 120 * s)] });
+    if (b2) bubbles.push({ ...b2, tip: [kx - 6 - 20, Math.min(b2.y + b2.h + 52, y + 120 * s)] });
   } else {
+    const full = shot === "full";
     const who = cut.cast === "kim" ? "kim" : "owl";
     const b = mkBubble(who, cut[who].line, W / 2, titleBottom + 42, 820, [52, 46, 40, 36], 4, 380, 980);
     const bottom = b ? b.y + b.h : titleBottom;
-    const y = Math.max(648, bottom + 58 - 100);
-    const s = Math.min(1, (1206 - y) / 556);
+    const y0 = Math.max(648, bottom + 58 - 100);
+    const s = full ? 0.6 : Math.min(1, (1206 - y0) / 556);
+    const y = full ? 1196 - 540 * s : y0;
     chars.push({ who, expr: cut[who].expr, x: W / 2 - 250 * s, y, s });
     if (b) bubbles.push({ ...b, tip: [W / 2 - 20, Math.min(b.y + b.h + 58, y + 115 * s)] });
   }
@@ -129,7 +182,13 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
   });
   texts.push({ t: "밤새미 & 김출근의 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
 
-  return { texts, highlights, bubbles, chars, chipW, pgW, dividers };
+  if (cut.sfx) {
+    const c = chars[chars.length - 1] || chars[0];
+    const fs = 64;
+    sfx = c ? { t: cut.sfx, x: clamp(c.x + 250 * c.s + 150 * Math.min(c.s, 1.2), 140, W - 140), y: clamp(c.y + 30, titleBottom + 80, 1100), fs }
+            : { t: cut.sfx, x: W / 2, y: 700, fs: 96 };
+  }
+  return { texts, highlights, bubbles, chars, chipW, pgW, dividers, shot, focusPt, phone, sfx, note };
 }
 
 export const TREND = {
@@ -153,6 +212,102 @@ export function resolveBg(cut) {
 }
 const BL = { fill: "#fff", fillOpacity: 0.55, stroke: INK, strokeOpacity: 0.22, strokeWidth: 5, strokeLinejoin: "round", strokeLinecap: "round" };
 const BS = { fill: "none", stroke: INK, strokeOpacity: 0.22, strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round" };
+// 말풍선 모양: say(기본) / shout(뾰족, 외침) / think(구름, 속생각) / whisper(점선, 속삭임)
+function perimeterPts(x, y, w, h, n) {
+  const P = 2 * (w + h), out = [];
+  for (let k = 0; k < n; k++) {
+    let d = (k / n) * P, px, py, nx, ny;
+    if (d < w) { px = x + d; py = y; nx = 0; ny = -1; }
+    else if ((d -= w) < h) { px = x + w; py = y + d; nx = 1; ny = 0; }
+    else if ((d -= h) < w) { px = x + w - d; py = y + h; nx = 0; ny = 1; }
+    else { d -= w; px = x; py = y + h - d; nx = -1; ny = 0; }
+    out.push([px, py, nx, ny]);
+  }
+  return out;
+}
+function BubbleShape({ b }) {
+  const [tx, ty] = b.tip, by = b.y + b.h;
+  const bc = clamp(tx + (tx < W / 2 ? 26 : -26), b.x + 70, b.x + b.w - 70);
+  if (b.style === "shout") {
+    const n = Math.round((b.w + b.h) / 34) * 2;
+    const pts = perimeterPts(b.x - 6, b.y - 6, b.w + 12, b.h + 12, n).map(([px, py, nx, ny], k) => {
+      const o = k % 2 ? 46 : 6;
+      return [px + nx * o, py + ny * o];
+    });
+    // 아래쪽 가운데 근처 뾰족점 하나를 꼬리로 길게
+    let best = 0, bd = 1e9;
+    pts.forEach(([px, py], k) => { const dd = Math.hypot(px - tx, py - ty); if (k % 2 && dd < bd) { bd = dd; best = k; } });
+    pts[best] = [tx, ty];
+    const d = "M" + pts.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join(" L") + " Z";
+    return (<>
+      <path d={d} transform="translate(8 10)" fill={INK} opacity="0.12" />
+      <path d={d} fill="#fff" stroke={INK} strokeWidth="6" strokeLinejoin="miter" />
+    </>);
+  }
+  if (b.style === "think") {
+    const n = Math.max(10, Math.round((b.w + b.h) / 46));
+    const cs = perimeterPts(b.x + 10, b.y + 10, b.w - 20, b.h - 20, n).map(([px, py], k) => [px, py, 44 + (k % 3) * 8]);
+    const dots = [0.35, 0.65, 0.88].map((t, k) => [bc + (tx - bc) * t, by + (ty - by) * t, 22 - k * 7]);
+    return (<>
+      <g transform="translate(8 10)" opacity="0.12">{cs.map(([cx, cy, r], k) => <circle key={k} cx={cx} cy={cy} r={r} fill={INK} />)}</g>
+      {cs.map(([cx, cy, r], k) => <circle key={"o" + k} cx={cx} cy={cy} r={r} fill="#fff" stroke={INK} strokeWidth="6" />)}
+      {cs.map(([cx, cy, r], k) => <circle key={"i" + k} cx={cx} cy={cy} r={r - 3} fill="#fff" />)}
+      <rect x={b.x + 10} y={b.y + 10} width={b.w - 20} height={b.h - 20} fill="#fff" />
+      {dots.map(([cx, cy, r], k) => <circle key={"d" + k} cx={cx} cy={cy} r={r} fill="#fff" stroke={INK} strokeWidth="5" />)}
+    </>);
+  }
+  const dash = b.style === "whisper" ? "16 12" : undefined;
+  return (<>
+    <path d={bubblePath(b.x + 8, b.y + 10, b.w, b.h)} fill={INK} opacity="0.12" />
+    <path d={bubblePath(b.x, b.y, b.w, b.h)} fill="#fff" stroke={INK} strokeWidth="6" strokeLinejoin="round" strokeDasharray={dash} />
+    <path d={`M${bc - 30} ${by - 12} L${bc - 30} ${by + 1} Q${(bc + tx) / 2 - 8} ${(by + ty) / 2} ${tx} ${ty} Q${(bc + tx) / 2 + 12} ${(by + ty) / 2 - 4} ${bc + 30} ${by + 1} L${bc + 30} ${by - 12} Z`} fill="#fff" />
+    <path d={`M${bc - 30} ${by + 1} Q${(bc + tx) / 2 - 8} ${(by + ty) / 2} ${tx} ${ty} Q${(bc + tx) / 2 + 12} ${(by + ty) / 2 - 4} ${bc + 30} ${by + 1}`} fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={dash} />
+  </>);
+}
+
+// 휴대폰 화면 클로즈업
+function PhoneShot({ p, P }) {
+  const col = p.up ? "#E53935" : "#1E88E5";
+  const sx = p.x + 30, sy = p.y + 70, sw = p.w - 60;
+  const bigFs = Math.min(110, Math.floor((sw - 40) / Math.max(1, est(p.big || " ", 1))));
+  const chart = p.up ? [[0, 70], [40, 60], [80, 66], [120, 40], [160, 46], [200, 18], [240, 8]] : [[0, 8], [40, 20], [80, 14], [120, 40], [160, 34], [200, 62], [240, 72]];
+  const cw = sw - 80, cx0 = sx + 40, cy0 = sy + 430;
+  const pts = chart.map(([a, b2]) => `${(cx0 + (a / 240) * cw).toFixed(1)},${(cy0 + b2 * 1.6).toFixed(1)}`).join(" ");
+  const hand = (hx, hy, fl) => (
+    <g transform={`translate(${hx} ${hy}) scale(${fl} 1)`}>
+      <ellipse cx="0" cy="0" rx="62" ry="40" fill="#EBB78F" stroke={INK} strokeWidth="6" />
+      <path d="M-30 -30 Q-10 -48 14 -34 M-34 -6 Q-8 -22 20 -8 M-30 18 Q-8 4 18 16" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+    </g>
+  );
+  return (
+    <g transform={`rotate(-5 ${p.x + p.w / 2} ${p.y + 400})`}>
+      <rect x={p.x + 14} y={p.y + 18} width={p.w} height={p.h} rx="64" fill={INK} opacity="0.15" />
+      <rect x={p.x} y={p.y} width={p.w} height={p.h} rx="64" fill="#2D2D3A" stroke={INK} strokeWidth="8" />
+      <rect x={sx} y={sy - 40} width={sw} height={p.h} rx="40" fill="#fff" />
+      <rect x={p.x + p.w / 2 - 60} y={p.y + 18} width="120" height="22" rx="11" fill="#111" />
+      <text x={sx + 34} y={sy + 20} fontSize="34" fill={INK} fontFamily={FONT} dominantBaseline="central">{p.title}</text>
+      <rect x={sx + 30} y={sy + 70} width={sw - 60} height="230" rx="28" fill={p.up ? "#FFF0F0" : "#EEF6FF"} />
+      <text x={sx + sw / 2} y={sy + 150} fontSize={bigFs} fill={col} fontFamily={FONT} textAnchor="middle" dominantBaseline="central">{p.big}</text>
+      <text x={sx + sw / 2} y={sy + 250} fontSize="32" fill={INK} opacity="0.6" fontFamily={FONT} textAnchor="middle" dominantBaseline="central">{p.sub}</text>
+      <polyline points={pts} fill="none" stroke={col} strokeWidth="10" strokeLinejoin="round" strokeLinecap="round" />
+      {hand(p.x - 6, p.y + 640, 1)}
+      {hand(p.x + p.w + 6, p.y + 600, -1)}
+    </g>
+  );
+}
+
+// 집중선(클로즈업 강조)
+function FocusLines({ cx, cy }) {
+  const rays = [];
+  for (let k = 0; k < 64; k++) {
+    const a = (k / 64) * Math.PI * 2 + (k % 3) * 0.02, w = 0.012 + (k % 4) * 0.006;
+    const r0 = 360 + (k % 5) * 40, r1 = 1600;
+    const p = (r, t) => `${(cx + Math.cos(t) * r).toFixed(1)} ${(cy + Math.sin(t) * r).toFixed(1)}`;
+    rays.push(`M${p(r0, a)} L${p(r1, a - w)} L${p(r1, a + w)} Z`);
+  }
+  return <path d={rays.join(" ")} fill={INK} opacity="0.13" />;
+}
+
 function Backdrop({ kind, P }) {
   if (kind === "subway") return (
     <g>
@@ -258,6 +413,8 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         <pattern id={`dots-${id}`} width="36" height="36" patternUnits="userSpaceOnUse">
           <circle cx="18" cy="18" r="2.8" fill={P} opacity="0.16" />
         </pattern>
+        <clipPath id={`clip-${id}`}><rect x="0" y="0" width={W} height={1214} /></clipPath>
+        <filter id={`blur-${id}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter>
       </defs>
       {base && <>
       <rect width={W} height={H} fill={theme.bg} />
@@ -266,36 +423,41 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         <defs><linearGradient id={`dusk-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF9E6B" stopOpacity="0.28" /><stop offset="0.55" stopColor="#FFC7A1" stopOpacity="0.12" /><stop offset="1" stopColor="#FFC7A1" stopOpacity="0" /></linearGradient></defs>
         <rect width={W} height={H} fill={`url(#dusk-${id})`} />
       </>)}
-      {bgKind === "none" && <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />}
-      {bgKind === "none" ? <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" /> : <Backdrop kind={bgKind} P={P} />}
-      <ellipse cx={W / 2} cy={1196} rx={cut.cast === "both" ? 460 : 300} ry={24} fill={P} opacity="0.13" />
+      {lay.focusPt && <FocusLines cx={lay.focusPt[0]} cy={lay.focusPt[1]} />}
+      {bgKind === "none" && !lay.focusPt && <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />}
+      {lay.focusPt ? null : bgKind === "none" ? <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" /> : <Backdrop kind={bgKind} P={P} />}
+      {(lay.shot === "medium" || lay.shot === "full") && <ellipse cx={W / 2} cy={1196} rx={cut.cast === "both" ? 460 : 300} ry={24} fill={P} opacity="0.13" />}
 
       <rect x={56} y={46} width={lay.chipW} height={56} rx={28} fill={P} />
       <rect x={W - 56 - lay.pgW} y={46} width={lay.pgW} height={56} rx={28} fill="#fff" stroke={INK} strokeWidth="4" />
       {lay.highlights.map((h, i) => (
         <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={10} fill={P} opacity="0.26" />
       ))}
+      {lay.note && (<>
+        <rect x={lay.note.x + 6} y={lay.note.y + 7} width={lay.note.w} height={lay.note.h} fill={INK} opacity="0.12" />
+        <rect x={lay.note.x} y={lay.note.y} width={lay.note.w} height={lay.note.h} fill="#FFF6C9" stroke={INK} strokeWidth="5" />
+      </>)}
       </>}
 
+      <g clipPath={`url(#clip-${id})`}>
+      {base && lay.phone && <PhoneShot p={lay.phone} P={P} />}
       {lay.chars.filter((c) => showChar(c.who)).map((c, i) => (
-        <g key={i} data-char={c.who} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
+        <g key={i} data-char={c.who} filter={c.blur ? `url(#blur-${id})` : undefined} opacity={c.blur ? 0.92 : 1} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
           {c.who === "owl" ? <Owl pose={c.expr} accent={P} trend={theme.trend} /> : <Kim pose={c.expr} accent={P} trend={theme.trend} />}
         </g>
       ))}
+      </g>
 
-      {lay.bubbles.filter((b) => showBub(b.who)).map((b, i) => {
-        const [tx, ty] = b.tip, by = b.y + b.h;
-        const bc = clamp(tx + (tx < W / 2 ? 26 : -26), b.x + 70, b.x + b.w - 70);
-        return (
-          <g key={i} data-bubble={b.who} data-box={[b.x, b.y, b.w, b.h].map((v) => v.toFixed(1)).join(",")}>
-            <path d={bubblePath(b.x + 8, b.y + 10, b.w, b.h)} fill={INK} opacity="0.12" />
-            <path d={bubblePath(b.x, b.y, b.w, b.h)} fill="#fff" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
-            <path d={`M${bc - 30} ${by - 12} L${bc - 30} ${by + 1} Q${(bc + tx) / 2 - 8} ${(by + ty) / 2} ${tx} ${ty} Q${(bc + tx) / 2 + 12} ${(by + ty) / 2 - 4} ${bc + 30} ${by + 1} L${bc + 30} ${by - 12} Z`} fill="#fff" />
-            <path d={`M${bc - 30} ${by + 1} Q${(bc + tx) / 2 - 8} ${(by + ty) / 2} ${tx} ${ty} Q${(bc + tx) / 2 + 12} ${(by + ty) / 2 - 4} ${bc + 30} ${by + 1}`} fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />
-          </g>
-        );
-      })}
+      {lay.bubbles.filter((b) => showBub(b.who)).map((b, i) => (
+        <g key={i} data-bubble={b.who} data-box={[b.x, b.y, b.w, b.h].map((v) => v.toFixed(1)).join(",")}>
+          <BubbleShape b={b} />
+        </g>
+      ))}
 
+      {base && lay.sfx && (
+        <text x={lay.sfx.x} y={lay.sfx.y} fontSize={lay.sfx.fs} fill={INK} stroke="#fff" strokeWidth="14" paintOrder="stroke" strokeLinejoin="round"
+          transform={`rotate(-8 ${lay.sfx.x} ${lay.sfx.y})`} textAnchor="middle" dominantBaseline="central" fontFamily={FONT}>{lay.sfx.t}</text>
+      )}
       {base && <rect x={50} y={1218} width={980} height={80} rx={40} fill={INK} />}
       {base && lay.dividers.map((x, i) => (
         <path key={i} d={`M${x} 1240 L${x} 1276`} stroke="#fff" strokeWidth="3" opacity="0.3" strokeLinecap="round" />
@@ -330,7 +492,7 @@ export function buildSlides(cuts, cards) {
 // 지수·가격 값은 소수점 없이 반올림(퍼센트·bp 같은 변동 칸은 그대로)
 export const noDecimal = (v) => {
   const m = String(v).trim().match(/^([+-]?)([\d,]+)\.(\d+)(\D*)$/);
-  if (!m || /%|bp/i.test(m[4])) return v;
+  if (!m || /%|bp|원/i.test(m[4])) return v;  // 퍼센트·bp·환율(원)은 그대로
   const n = Math.round(parseFloat(m[2].replace(/,/g, "") + "." + m[3]));
   return m[1] + n.toLocaleString("en-US") + m[4];
 };
