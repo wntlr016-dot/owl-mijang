@@ -378,6 +378,34 @@ def check_variety(d):
         ends = [shot_seq(pd)[-1] for _, pd in recent[:2]]
         if len(ends) == 2 and seq and all(e == seq[-1] for e in ends):
             W.append(f"연출: 마지막 컷({seq[-1]})이 3회차 연속 같음")
+    # 강약: 강조 연출은 한 화 2개 이하, 핵심 컷(story.key)에 몰기 (책: 모든 컷이 크면 대비가 사라짐)
+    cuts_ = d.get("cuts", [])
+    key = (d.get("story") or {}).get("key")
+    loud = []
+    for i, c in enumerate(cuts_):
+        why = []
+        if c.get("shot") == "close": why.append("클로즈업")
+        if c.get("mood"): why.append("감정 배경")
+        if c.get("angle") in ("dutch", "low"): why.append("기울임" if c["angle"] == "dutch" else "올려다봄")
+        if c.get("sfx"): why.append("효과 글자")
+        if any((c.get(w) or {}).get("bubble") == "shout" for w in ("owl", "kim")): why.append("외침")
+        if why: loud.append((i + 1, why))
+    n_loud = sum(len(w) for _, w in loud)
+    if n_loud > 3:
+        W.append(f"연출: 강조 연출이 {n_loud}개({loud}) — 핵심 컷에만 몰고 나머지는 차분하게")
+    if key:
+        off = [(i, w) for i, w in loud if i != key and abs(i - key) > 1]
+        if off:
+            W.append(f"연출: 핵심 컷({key}컷)과 먼 곳에 강조 연출 {off} — 핵심 컷(또는 바로 앞 컷)으로 옮기기")
+    # 말과 그림 중복: 같은 숫자를 대사와 정보 박스(휴대폰)에 두 번 쓰지 않기
+    for i, c in enumerate(cuts_):
+        said = set()
+        for w in ("owl", "kim"):
+            said |= set(tokens((c.get(w) or {}).get("line", "")))
+        shown = set(tokens(c.get("note", ""))) | set(tokens(" ".join(str(v) for v in (c.get("phone") or {}).values())))
+        dup = said & shown
+        if dup:
+            W.append(f"연출: {i+1}컷 숫자 {sorted(dup)}를 대사와 정보 박스에 두 번 씀 — 숫자는 박스에, 대사는 반응·농담으로")
     # 질문 → 다음 컷 대사로 답했는지(마지막 컷 제외)
     cuts = d.get("cuts", [])
     for i, c in enumerate(cuts[:-1]):
@@ -386,7 +414,8 @@ def check_variety(d):
             if line.endswith("?") or line.endswith("?)"):
                 other = "kim" if w == "owl" else "owl"
                 nxt = cuts[i + 1]
-                if not (nxt.get(other) or {}).get("line", "").strip():
+                same = (c.get(other) or {}).get("line", "").strip() and c.get("cast") == "both"
+                if not same and not (nxt.get(other) or {}).get("line", "").strip():
                     W.append(f"연출: {i+1}컷 질문('{line.splitlines()[-1]}')에 {i+2}컷에서 대사로 답하지 않음 — 답을 대사로")
     return E, W
 
