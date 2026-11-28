@@ -397,6 +397,13 @@ def check_variety(d):
         off = [(i, w) for i, w in loud if i != key and abs(i - key) > 1]
         if off:
             W.append(f"연출: 핵심 컷({key}컷)과 먼 곳에 강조 연출 {off} — 핵심 컷(또는 바로 앞 컷)으로 옮기기")
+    # 대사 정보량: 밤새미 대사 절반 이상에 구체적 사실(숫자·날짜·기관·지표)
+    INFO = re.compile(r"\d|美|中|日|연준|한은|정부|금리|환율|물가|코스피|코스닥|나스닥|S&P|다우|외국인|기관|개인|실적|관세|국채|유가|달러|증안펀드|공매도|자사주|PCE|CPI|금통위|FOMC")
+    owl_lines = [(i + 1, (c.get("owl") or {}).get("line", "")) for i, c in enumerate(cuts_) if c.get("cast") in ("owl", "both") and (c.get("owl") or {}).get("line", "").strip()]
+    rich = [i for i, l in owl_lines if INFO.search(l)]
+    if owl_lines and len(rich) * 2 < len(owl_lines):
+        poor = [i for i, _ in owl_lines if i not in rich]
+        W.append(f"대사: 밤새미 대사 {len(owl_lines)}개 중 구체적 사실이 든 건 {len(rich)}개뿐({poor}컷) — 숫자·날짜·기관·원인을 대사에")
     # 말과 그림 중복: 같은 숫자를 대사와 정보 박스(휴대폰)에 두 번 쓰지 않기
     for i, c in enumerate(cuts_):
         said = set()
