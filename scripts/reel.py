@@ -175,7 +175,6 @@ def main(path, out=None):
             fc.extend(chain)
             # 전환: 클로즈업으로는 딱 끊어 붙이기(스매시 컷), 침묵 컷으로는 페이드, 나머지는 밀기
             ev = []
-            if c.get("note"): ev.append((0.12, "swish", 0.3))
             if sh == "phone": ev += [(0.0, "slideup", 0.7), (0.5, "notify", 0.8)]
             if sh == "close": ev.append((0.0, "thud", 1.0))
             if c.get("mood") == "sparkle": ev.append((0.2, "sparkle", 0.7))
