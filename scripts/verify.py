@@ -10,6 +10,7 @@ today.json에 필요한 키
   "trade_date": "YYYY-MM-DD"   대상 거래일(미장: 미국 현지 날짜, 국장: 오늘)
   "facts": [ {"name": "코스피", "close": "4,915.68", "chg": "+4.34%",
               "sources": [{"title": "...", "url": "...", "date": "YYYY-MM-DD", "close": "...", "chg": "..."}, ...]}, ... ]
+    - 기준일이 거래일과 다른 항목(예: 코스피200 야간선물)은 fact에 "date": "YYYY-MM-DD"를 따로 적음
     - 만화·캡션·지수 바·지수 카드·reel_hook에 나오는 모든 퍼센트, 억/조 금액, 지수 값은 facts에 있어야 함
     - 수급은 {"name": "외국인(코스피)", "chg": "+1조1300억", ...}, 환율은 {"name": "원/달러", "close": "1,337.9원", "chg": "-4.8원"}
 indep.json (다른 에이전트가 따로 찾은 값): [{"name": "코스피", "close": "...", "chg": "...", "source": "url"}, ...]
@@ -125,9 +126,10 @@ def check_numbers(d, indep=None):
         hosts = {re.sub(r"^https?://(www\.)?", "", s.get("url", "")).split("/")[0] for s in srcs}
         if len(srcs) >= 2 and len(hosts) < 2:
             E.append(f"[{nm}] 출처가 모두 같은 사이트({', '.join(hosts)}) — 다른 사이트 필요")
+        fd = f.get("date") or td   # 야간선물처럼 기준일이 다른 항목은 fact에 "date"를 따로 적음
         for s in srcs:
-            if td and s.get("date") != td:
-                E.append(f"[{nm}] 출처 날짜 {s.get('date')} ≠ 거래일 {td} ({s.get('title') or s.get('url')})")
+            if fd and s.get("date") != fd:
+                E.append(f"[{nm}] 출처 날짜 {s.get('date')} ≠ 기준일 {fd} ({s.get('title') or s.get('url')})")
             for key in ("close", "chg"):
                 if f.get(key) and s.get(key):
                     ok = same(f[key], s[key])
