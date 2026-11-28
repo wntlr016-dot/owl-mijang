@@ -175,7 +175,7 @@ def main(path, out=None):
             fc.extend(chain)
             # 전환: 클로즈업으로는 딱 끊어 붙이기(스매시 컷), 침묵 컷으로는 페이드, 나머지는 밀기
             ev = []
-            if c.get("note"): ev.append((0.12, "swish", 0.5))
+            if c.get("note"): ev.append((0.12, "swish", 0.3))
             if sh == "phone": ev += [(0.0, "slideup", 0.7), (0.5, "notify", 0.8)]
             if sh == "close": ev.append((0.0, "thud", 1.0))
             if c.get("mood") == "sparkle": ev.append((0.2, "sparkle", 0.7))
@@ -222,8 +222,6 @@ def main(path, out=None):
         for i, st in enumerate(starts):
             for t, name, g in cev[i]:
                 events.append((st + t, name, g))
-            if i > 0 and trans[i] == "slideleft":
-                events.append((st - 0.05, "swish", 0.35))
         wav = out[:-4] + ".sfx.wav"
         mix(events, total, wav)
         part2 = out[:-4] + ".part2.mp4"

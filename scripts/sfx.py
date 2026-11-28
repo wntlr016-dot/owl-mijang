@@ -53,8 +53,8 @@ def shh():      # 속삭임
     return n * _env(len(n), 0.08, 0.2) * 0.25
 
 
-def swish():    # 정보 박스 슥 / 컷 넘김 휙
-    d = 0.22; n = _noise(d, 3)
+def swish():    # 정보 박스 슥(부드럽게)
+    d = 0.22; n = _noise(d, 12)
     t = _t(d); e = np.sin(np.pi * t / d) ** 2
     return n * e * 0.35
 
