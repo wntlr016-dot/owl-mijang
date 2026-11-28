@@ -182,13 +182,28 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
   });
   texts.push({ t: "밤새미 & 김출근의 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
 
+  // 앵글: high(내려다봄, 작고 초라하게) / low(올려다봄, 크고 위압적으로) / dutch(기울임, 불안)
+  const angle = cut.angle || "eye";
+  if (angle === "high" || angle === "low") {
+    chars.forEach((c) => {
+      if (c.blur) return;
+      const cx = c.x + 250 * c.s, foot = c.y + 540 * c.s;
+      c.s *= angle === "high" ? 0.8 : 1.1;
+      c.x = cx - 250 * c.s;
+      c.y = angle === "high" ? foot - 540 * c.s + 30 : Math.min(foot + 40, 1250) - 540 * c.s;
+    });
+  }
+  const rot = angle === "dutch" ? -6 : 0;
+  const mood = cut.mood || null;   // gloom(우울 세로줄) / sparkle(반짝반짝) / shock(번개 충격)
   if (cut.sfx) {
     const c = chars[chars.length - 1] || chars[0];
     const fs = 64;
     sfx = c ? { t: cut.sfx, x: clamp(c.x + 250 * c.s + 150 * Math.min(c.s, 1.2), 140, W - 140), y: clamp(c.y + 30, titleBottom + 80, 1100), fs }
             : { t: cut.sfx, x: W / 2, y: 700, fs: 96 };
   }
-  return { texts, highlights, bubbles, chars, chipW, pgW, dividers, shot, focusPt, phone, sfx, note };
+  const c0 = chars.find((c) => !c.blur) || chars[0];
+  const moodPt = focusPt || (c0 ? [c0.x + 250 * c0.s, c0.y + 220 * c0.s] : [W / 2, 800]);
+  return { texts, highlights, bubbles, chars, chipW, pgW, dividers, shot, focusPt, phone, sfx, note, rot, mood, moodPt, angle };
 }
 
 export const TREND = {
@@ -296,6 +311,36 @@ function PhoneShot({ p, P }) {
   );
 }
 
+// 감정 배경
+function MoodFx({ kind, cx, cy, P }) {
+  if (kind === "gloom") {
+    const lines = [];
+    for (let k = 0; k < 34; k++) { const x = 20 + k * 31 + (k % 3) * 6; lines.push(`M${x} 0 L${x} ${560 + (k % 5) * 90}`); }
+    return (<g>
+      <rect width={W} height={H} fill="#2E3B5C" opacity="0.2" />
+      <path d={lines.join(" ")} stroke="#2E3B5C" strokeWidth="5" opacity="0.32" />
+    </g>);
+  }
+  if (kind === "sparkle") {
+    const pts = [[160, 420], [900, 380], [240, 760], [860, 820], [120, 1040], [960, 1080], [520, 330], [700, 560], [330, 560]];
+    return (<g>
+      <circle cx={cx} cy={cy} r="520" fill="#FFD6E7" opacity="0.5" />
+      {pts.map(([x, y], k) => <path key={k} d={star(x, y, 22 + (k % 3) * 12, (22 + (k % 3) * 12) * 0.4)} fill={k % 2 ? "#FFC83D" : P} opacity="0.85" />)}
+      {pts.map(([x, y], k) => <circle key={"c" + k} cx={x + 60} cy={y + 40} r={7 + (k % 2) * 5} fill="#fff" />)}
+    </g>);
+  }
+  if (kind === "shock") {
+    const pts = [];
+    for (let k = 0; k < 28; k++) { const a = (k / 28) * Math.PI * 2, r = k % 2 ? 300 : 470; pts.push(`${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`); }
+    return (<g>
+      <rect width={W} height={H} fill="#FFF7B8" opacity="0.55" />
+      <path d={"M" + pts.join(" L") + " Z"} fill="#fff" stroke={INK} strokeWidth="7" strokeLinejoin="miter" />
+      <FocusLines cx={cx} cy={cy} />
+    </g>);
+  }
+  return null;
+}
+
 // 집중선(클로즈업 강조)
 function FocusLines({ cx, cy }) {
   const rays = [];
@@ -401,12 +446,16 @@ function Backdrop({ kind, P }) {
 }
 
 export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full" }) {
+  // layer: full(전체) / base / fx(집중선·감정 배경) / note / phone / sfx / c-owl·c-kim / b-owl·b-kim  (릴스용 분리)
   const full = layer === "full", base = full || layer === "base";
+  const L = (k) => full || layer === k;
   const showChar = (w) => full || layer === "c-" + w;
   const showBub = (w) => full || layer === "b-" + w;
   const lay = useMemo(() => layoutCut(cut, theme, ticker, idx, total, asof), [cut, theme, ticker, idx, total, asof]);
   const P = theme.point;
   const bgKind = resolveBg(cut);
+  const rot = lay.rot ? `rotate(${lay.rot} ${W / 2} 760)` : undefined;
+  const special = lay.focusPt || lay.mood;
   return (
     <svg id={id} viewBox={`0 0 ${W} ${H}`} width={W} height={H} xmlns="http://www.w3.org/2000/svg" className="cut-svg" role="img" aria-label={`${idx + 1}컷: ${cut.title}`}>
       <defs>
@@ -417,35 +466,44 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         <filter id={`blur-${id}`} x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter>
       </defs>
       {base && <>
-      <rect width={W} height={H} fill={theme.bg} />
-      <rect width={W} height={H} fill={`url(#dots-${id})`} />
-      {theme.dusk && (<>
-        <defs><linearGradient id={`dusk-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF9E6B" stopOpacity="0.28" /><stop offset="0.55" stopColor="#FFC7A1" stopOpacity="0.12" /><stop offset="1" stopColor="#FFC7A1" stopOpacity="0" /></linearGradient></defs>
-        <rect width={W} height={H} fill={`url(#dusk-${id})`} />
-      </>)}
-      {lay.focusPt && <FocusLines cx={lay.focusPt[0]} cy={lay.focusPt[1]} />}
-      {bgKind === "none" && !lay.focusPt && <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />}
-      {lay.focusPt ? null : bgKind === "none" ? <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" /> : <Backdrop kind={bgKind} P={P} />}
-      {(lay.shot === "medium" || lay.shot === "full") && <ellipse cx={W / 2} cy={1196} rx={cut.cast === "both" ? 460 : 300} ry={24} fill={P} opacity="0.13" />}
-
-      <rect x={56} y={46} width={lay.chipW} height={56} rx={28} fill={P} />
-      <rect x={W - 56 - lay.pgW} y={46} width={lay.pgW} height={56} rx={28} fill="#fff" stroke={INK} strokeWidth="4" />
-      {lay.highlights.map((h, i) => (
-        <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={10} fill={P} opacity="0.26" />
-      ))}
-      {lay.note && (<>
+        <rect width={W} height={H} fill={theme.bg} />
+        <rect width={W} height={H} fill={`url(#dots-${id})`} />
+        {theme.dusk && (<>
+          <defs><linearGradient id={`dusk-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF9E6B" stopOpacity="0.28" /><stop offset="0.55" stopColor="#FFC7A1" stopOpacity="0.12" /><stop offset="1" stopColor="#FFC7A1" stopOpacity="0" /></linearGradient></defs>
+          <rect width={W} height={H} fill={`url(#dusk-${id})`} />
+        </>)}
+        <g transform={rot}>
+          {bgKind === "none" && !special && <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />}
+          {special ? null : bgKind === "none" ? <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" /> : <Backdrop kind={bgKind} P={P} />}
+          {(lay.shot === "medium" || lay.shot === "full") && !lay.mood && <ellipse cx={W / 2} cy={1196} rx={cut.cast === "both" ? 460 : 300} ry={24} fill={P} opacity="0.13" />}
+        </g>
+      </>}
+      {L("fx") && special && (
+        <g transform={rot}>
+          {lay.mood ? <MoodFx kind={lay.mood} cx={lay.moodPt[0]} cy={lay.moodPt[1]} P={P} /> : <FocusLines cx={lay.focusPt[0]} cy={lay.focusPt[1]} />}
+        </g>
+      )}
+      {base && <>
+        <rect x={56} y={46} width={lay.chipW} height={56} rx={28} fill={P} />
+        <rect x={W - 56 - lay.pgW} y={46} width={lay.pgW} height={56} rx={28} fill="#fff" stroke={INK} strokeWidth="4" />
+        {lay.highlights.map((h, i) => (
+          <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={10} fill={P} opacity="0.26" />
+        ))}
+      </>}
+      {L("note") && lay.note && (<>
         <rect x={lay.note.x + 6} y={lay.note.y + 7} width={lay.note.w} height={lay.note.h} fill={INK} opacity="0.12" />
         <rect x={lay.note.x} y={lay.note.y} width={lay.note.w} height={lay.note.h} fill="#FFF6C9" stroke={INK} strokeWidth="5" />
       </>)}
-      </>}
 
       <g clipPath={`url(#clip-${id})`}>
-      {base && lay.phone && <PhoneShot p={lay.phone} P={P} />}
-      {lay.chars.filter((c) => showChar(c.who)).map((c, i) => (
-        <g key={i} data-char={c.who} filter={c.blur ? `url(#blur-${id})` : undefined} opacity={c.blur ? 0.92 : 1} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
-          {c.who === "owl" ? <Owl pose={c.expr} accent={P} trend={theme.trend} /> : <Kim pose={c.expr} accent={P} trend={theme.trend} />}
+        <g transform={rot}>
+          {L("phone") && lay.phone && <PhoneShot p={lay.phone} P={P} />}
+          {lay.chars.filter((c) => showChar(c.who)).map((c, i) => (
+            <g key={i} data-char={c.who} filter={c.blur ? `url(#blur-${id})` : undefined} opacity={c.blur ? 0.92 : 1} transform={`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${c.s.toFixed(3)})`}>
+              {c.who === "owl" ? <Owl pose={c.expr} accent={P} trend={theme.trend} /> : <Kim pose={c.expr} accent={P} trend={theme.trend} />}
+            </g>
+          ))}
         </g>
-      ))}
       </g>
 
       {lay.bubbles.filter((b) => showBub(b.who)).map((b, i) => (
@@ -454,7 +512,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         </g>
       ))}
 
-      {base && lay.sfx && (
+      {L("sfx") && lay.sfx && (
         <text x={lay.sfx.x} y={lay.sfx.y} fontSize={lay.sfx.fs} fill={INK} stroke="#fff" strokeWidth="14" paintOrder="stroke" strokeLinejoin="round"
           transform={`rotate(-8 ${lay.sfx.x} ${lay.sfx.y})`} textAnchor="middle" dominantBaseline="central" fontFamily={FONT}>{lay.sfx.t}</text>
       )}
@@ -463,7 +521,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof, layer = "full
         <path key={i} d={`M${x} 1240 L${x} 1276`} stroke="#fff" strokeWidth="3" opacity="0.3" strokeLinecap="round" />
       ))}
 
-      {lay.texts.filter((t) => (t.who ? showBub(t.who) : base)).map((t, i) => (
+      {lay.texts.filter((t) => (t.who ? showBub(t.who) : t.role === "note" ? L("note") : base)).map((t, i) => (
         <text key={i} data-tx="1" data-role={t.role || ""} data-who={t.who || ""} data-seg={t.seg ? t.seg.map((v) => v.toFixed(1)).join(",") : ""} x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>
           {t.t}
         </text>

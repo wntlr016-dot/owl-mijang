@@ -38,6 +38,8 @@ def check(d):
         assert c.get("shot") != "phone" or isinstance(c.get("phone"), dict), "phone 샷은 phone {title, big, sub} 필요"
         assert len(str(c.get("sfx", ""))) <= 8, "sfx(효과 글자)는 8자 이하"
         assert len(str(c.get("note", ""))) <= 26, "note(정보 박스)는 26자 이하"
+        assert c.get("angle", "eye") in ("eye", "high", "low", "dutch"), f"angle 값: {c.get('angle')}"
+        assert c.get("mood") in (None, "gloom", "sparkle", "shock"), f"mood 값: {c.get('mood')}"
         assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
     cards = d.get("cards") or {}
     for k, n in (("numbers", 3), ("schedule", 2)):

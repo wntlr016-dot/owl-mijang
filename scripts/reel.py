@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """today.json -> 9:16 릴스 영상(posts/<id>/reel.mp4).
 
-컷마다 배경·캐릭터·말풍선을 따로 그린 뒤 ffmpeg로 움직임을 입힌다.
-- 캐릭터: 제자리에서 살랑살랑(밤새미는 느리게, 김출근은 통통)
-- 말풍선: 밤새미 먼저, 김출근은 읽을 시간을 두고 뒤에 뿅
+컷마다 배경·집중선·정보 박스·휴대폰·캐릭터·말풍선·효과 글자를 따로 그린 뒤 ffmpeg로 연출을 입힌다.
+- 캐릭터: 제자리에서 살랑살랑(밤새미는 느리게, 김출근은 통통). 침묵 컷은 정지.
+- 말풍선: 밤새미 먼저, 김출근은 뒤에. 외침은 덜덜, 생각은 둥실, 속삭임은 천천히.
+- 정보 박스는 옆에서 들어오고, 휴대폰은 아래에서 올라오고, 효과 글자는 툭 떨어짐.
+- 클로즈업은 펀치 줌인 + 스매시 컷, 집중선·감정 배경은 숨쉬듯 움직임, 침묵 컷 앞은 페이드.
 - 지수 카드: 천천히 확대
 사용: python3 scripts/reel.py today.json [--out 경로]
 """
@@ -36,7 +38,7 @@ document.getElementById('msg').textContent=i<n-1?'끝까지 보면 __END__ 📊'
 THEME = {"bull": ("#FFE3E3", "#E53935"), "bear": ("#E1EEFF", "#1E88E5"), "flat": ("#FFF3D6", "#F59E0B")}
 
 
-def shot(url, png, h):
+def shoot(url, png, h):
     subprocess.run([chrome(), "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
                     "--allow-file-access-from-files", f"--window-size=1080,{h}", "--virtual-time-budget=6000",
                     "--default-background-color=00000000", f"--screenshot={png}", url],
@@ -70,7 +72,7 @@ def main(path, out=None):
     shutil.copytree(os.path.join(rdir, "fonts"), os.path.join(tmp, "fonts"))
     open(os.path.join(tmp, "frame.html"), "w", encoding="utf-8").write(html)
 
-    inputs, fc, durs = [], [], []
+    inputs, fc, durs, trans = [], [], [], []
     k = 0
 
     def add(png, dur):
@@ -78,46 +80,119 @@ def main(path, out=None):
         inputs.extend(["-framerate", str(FPS), "-loop", "1", "-t", f"{dur:.2f}", "-i", png]); k += 1
         return k - 1
 
+    def shot(lay, i, png):
+        shot_png = os.path.join(tmp, f"{i}-{lay}.png")
+        shoot(f"file://{rdir}/render.html?i={i}&layer={lay}", shot_png, 1350)
+        return shot_png
+
     for i in range(n):
-        frame = os.path.join(tmp, f"f{i}.png"); shot(f"file://{tmp}/frame.html?i={i}", frame, 1920)
+        frame = os.path.join(tmp, f"f{i}.png"); shoot(f"file://{tmp}/frame.html?i={i}", frame, 1920)
         if i < len(cuts):
             c = cuts[i]
+            sh = c.get("shot", "medium")
             whos = ["owl", "kim"] if c["cast"] == "both" else [c["cast"]]
-            dur = T_BOTH if len(whos) == 2 else T_SINGLE
-            layers = {}
-            for lay in ["base"] + [f"c-{w}" for w in whos] + [f"b-{w}" for w in whos if c[w]["line"].strip()]:
-                png = os.path.join(tmp, f"{i}-{lay}.png")
-                shot(f"file://{rdir}/render.html?i={i}&layer={lay}", png, 1350)
-                layers[lay] = add(png, dur)
+            talk = [w for w in whos if c[w]["line"].strip()]
+            silent = not talk
+            # 컷 길이: 침묵 컷은 짧게 멈춤, 클로즈업·휴대폰은 펀치를 느낄 시간
+            dur = 2.6 if silent else (T_BOTH if len(talk) == 2 else T_SINGLE)
+            if sh in ("close", "phone") and not silent:
+                dur += 0.4
+            if c.get("note"):
+                dur += 0.3
+            special = sh in ("close", "phone") or c.get("mood")
+            base_png = shot("base", i, None)
+            L = {"base": add(base_png, dur), "tick": add(base_png, dur)}
+            if special:
+                L["fx"] = add(shot("fx", i, None), dur)
+            if c.get("note"):
+                L["note"] = add(shot("note", i, None), dur)
+            if sh == "phone":
+                L["phone"] = add(shot("phone", i, None), dur)
+            for w in whos:
+                L["c-" + w] = add(shot("c-" + w, i, None), dur)
+            for w in talk:
+                L["b-" + w] = add(shot("b-" + w, i, None), dur)
+            if c.get("sfx"):
+                L["sfx"] = add(shot("sfx", i, None), dur)
             fi = add(frame, dur)
-            cur = f"[{layers['base']}]format=rgba[a{i}_0]"; fc.append(cur); last = f"a{i}_0"; m = 0
-            for w in whos:  # 캐릭터 살랑살랑
+
+            chain = [f"[{L['base']}]format=rgba[a{i}_0]"]; last = f"a{i}_0"; m = 0
+
+            def over(src, x="0", y="0"):
+                nonlocal last, m
+                m += 1
+                chain.append(f"[{last}][{src}]overlay=x='{x}':y='{y}':eval=frame[a{i}_{m}]")
+                last = f"a{i}_{m}"
+
+            # 집중선·감정 배경: 살짝 숨쉬듯 커졌다 작아짐
+            if "fx" in L:
+                chain.append(f"[{L['fx']}]format=rgba,scale=w='trunc(1080*(1+0.03*sin(2*PI*t*1.4))/2)*2':h='trunc(1350*(1+0.03*sin(2*PI*t*1.4))/2)*2':eval=frame[fx{i}]")
+                over(f"fx{i}", "(main_w-overlay_w)/2", "(main_h-overlay_h)/2")
+            # 정보 박스: 왼쪽에서 미끄러져 들어옴
+            if "note" in L:
+                chain.append(f"[{L['note']}]format=rgba[nt{i}]")
+                over(f"nt{i}", "if(lt(t,0.1),-1080,-1080*pow(max(0,1-(t-0.1)/0.35),2))", "0")
+            # 휴대폰: 아래에서 쑥 올라옴
+            if "phone" in L:
+                chain.append(f"[{L['phone']}]format=rgba[ph{i}]")
+                over(f"ph{i}", "0", "if(lt(t,0.5),600*pow(1-t/0.5,2),0)")
+            # 캐릭터: 침묵 컷은 멈춤, 그 외 살랑살랑
+            for w in whos:
                 amp, per, ph = (7, 1.7, 0.0) if w == "owl" else (11, 0.95, 0.6)
+                if silent:
+                    amp = 0
+                chain.append(f"[{L['c-' + w]}]format=rgba[ch{i}{w}]")
+                over(f"ch{i}{w}", "0", f"{amp}*sin(2*PI*(t/{per}+{ph}))")
+            # 말풍선: 모양별 등장
+            for j, w in enumerate(talk):
+                at = OWL_AT if j == 0 else KIM_AT
+                if sh == "phone":
+                    at = 0.6
+                style = c[w].get("bubble", "say")
+                fade = 0.5 if style == "whisper" else 0.18
+                chain.append(f"[{L['b-' + w]}]format=rgba,fade=in:st={at}:d={fade}:alpha=1[bb{i}{w}]")
+                if style == "shout":   # 뾰족 말풍선: 나타나며 덜덜 흔들림
+                    over(f"bb{i}{w}", f"if(between(t,{at},{at}+0.5),10*sin(2*PI*(t-{at})*20)*(1-(t-{at})/0.5),0)", "0")
+                elif style == "think":  # 생각 말풍선: 둥실둥실
+                    over(f"bb{i}{w}", "0", f"if(lt(t,{at}),26,max(0,26-26*(t-{at})/0.3))+4*sin(2*PI*t/2.2)")
+                else:
+                    over(f"bb{i}{w}", "0", f"if(lt(t,{at}),26,max(0,26-26*(t-{at})/0.22))")
+            # 효과 글자: 위에서 툭 떨어지며 등장(침묵 컷은 1초 멈춘 뒤)
+            if "sfx" in L:
+                st = 1.0 if silent else 0.6
+                chain.append(f"[{L['sfx']}]format=rgba,fade=in:st={st}:d=0.12:alpha=1[sx{i}]")
+                over(f"sx{i}", f"if(between(t,{st}+0.12,{st}+0.42),6*sin(2*PI*(t-{st})*18),0)", f"if(lt(t,{st}),-60,max(0,-60+60*(t-{st})/0.12))")
+            # 클로즈업: 펀치 줌인(지수 바는 줌 밖에서 고정)
+            if sh == "close":
                 m += 1
-                fc.append(f"[{last}][{layers['c-'+w]}]overlay=x=0:y='{amp}*sin(2*PI*(t/{per}+{ph}))':eval=frame[a{i}_{m}]")
+                chain.append(f"[{last}]scale=w='trunc(1080*if(lt(t,0.22),1+0.07*t/0.22,1.07)/2)*2':h='trunc(1350*if(lt(t,0.22),1+0.07*t/0.22,1.07)/2)*2':eval=frame,crop=1080:1350[a{i}_{m}]")
                 last = f"a{i}_{m}"
-            for j, w in enumerate(whos):  # 말풍선 뿅
-                if f"b-{w}" not in layers:
-                    continue
-                at = OWL_AT if (j == 0) else KIM_AT
-                m += 1
-                fc.append(f"[{layers['b-'+w]}]format=rgba,fade=in:st={at}:d=0.22:alpha=1[bb{i}_{j}]")
-                fc.append(f"[{last}][bb{i}_{j}]overlay=x=0:y='if(lt(t,{at}),26,max(0,26-26*(t-{at})/0.22))':eval=frame[a{i}_{m}]")
-                last = f"a{i}_{m}"
-            fc.append(f"[{last}]scale={CW}:{CH}[cut{i}];[{fi}][cut{i}]overlay={CX}:{CY},format=yuv420p,settb=1/{FPS},setpts=N/{FPS}/TB[s{i}]")
+            # 지수 바는 항상 맨 위(움직이는 휴대폰·캐릭터·줌에 가리지 않게)
+            chain.append(f"[{L['tick']}]format=rgba,crop=1080:136:0:1214[tk{i}]")
+            over(f"tk{i}", "0", "1214")
+            chain.append(f"[{last}]format=rgba,scale={CW}:{CH}[cut{i}];[{fi}][cut{i}]overlay={CX}:{CY},format=yuv420p,settb=1/{FPS},setpts=N/{FPS}/TB[s{i}]")
+            fc.extend(chain)
+            # 전환: 클로즈업으로는 딱 끊어 붙이기(스매시 컷), 침묵 컷으로는 페이드, 나머지는 밀기
+            trans.append("hard" if sh == "close" else ("fade" if silent else "slideleft"))
         else:  # 정보 카드: 천천히 확대
             dur = T_CARD
-            png = os.path.join(tmp, f"{i}-card.png"); shot(f"file://{rdir}/render.html?i={i}", png, 1350)
+            png = os.path.join(tmp, f"{i}-card.png"); shoot(f"file://{rdir}/render.html?i={i}", png, 1350)
             ci, fi = add(png, dur), add(frame, dur)
             N = int(dur * FPS)
             fc.append(f"[{ci}]scale=1920:2400,zoompan=z='1+0.03*on/{N}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={CW}x{CH}:fps={FPS}[cut{i}];"
                       f"[{fi}][cut{i}]overlay={CX}:{CY},format=yuv420p,settb=1/{FPS},setpts=N/{FPS}/TB[s{i}]")
+            trans.append("slideleft")
         durs.append(dur)
 
     prev, off = "s0", 0.0
+    total = durs[0]
     for i in range(1, n):
-        off += durs[i - 1] - XF
-        fc.append(f"[{prev}][s{i}]xfade=transition=slideleft:duration={XF}:offset={off:.2f}[x{i}]"); prev = f"x{i}"
+        kind = trans[i]
+        xf = 0.04 if kind == "hard" else XF
+        tr = "fade" if kind in ("hard", "fade") else "slideleft"
+        off = total - xf
+        fc.append(f"[{prev}][s{i}]xfade=transition={tr}:duration={xf}:offset={off:.2f}[x{i}]"); prev = f"x{i}"
+        total = off + durs[i]
     out = out or os.path.join(ROOT, "posts", d["id"], "reel.mp4")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     part = out[:-4] + ".part.mp4"
@@ -126,7 +201,7 @@ def main(path, out=None):
                     "-movflags", "+faststart", part], check=True)
     os.replace(part, out)
     shutil.rmtree(tmp, ignore_errors=True)
-    print(json.dumps({"reel": out, "seconds": round(sum(durs) - XF * (n - 1), 1)}, ensure_ascii=False))
+    print(json.dumps({"reel": out, "seconds": round(total, 1)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
