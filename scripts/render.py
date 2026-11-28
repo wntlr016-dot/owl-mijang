@@ -11,7 +11,7 @@ from PIL import Image
 REPO = "wntlr016-dot/owl-mijang"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWL = {"explain","coffee","shock","celebrate","sigh","chart","news","sleepy","wink","dizzy","deadpan","facepalm","yawn","laptop","umbrella","pat"}
-BGS = {"none","auto","subway","office","bedroom","cafe","rain"}
+BGS = {"none","auto","subway","office","bedroom","cafe","rain","night_subway","dusk_street"}
 KIM = {"bed_shock","happy","crying","subway_blank","question","pray","angry","empty_wallet","office_peek","fire_buy","group_chat","lunch","card_bill","shrug","nervous","blanket_hide"}
 
 def chrome():
@@ -25,6 +25,7 @@ def slide_count(d):
 
 def check(d):
     assert d.get("theme") in ("bull","bear","flat"), "theme"
+    assert d.get("market", "us") in ("us", "kr"), "market은 us 또는 kr"
     assert isinstance(d.get("cuts"), list) and 2 <= len(d["cuts"]) <= 8, "cuts는 2~8개"
     for c in d["cuts"]:
         assert c["cast"] in ("owl","kim","both"), "cast"
@@ -39,7 +40,7 @@ def check(d):
     assert slide_count(d) <= 10, "전체 장 수는 10장 이하(인스타 캐러셀 한도)"
     tags = re.findall(r"#\S+", d.get("caption",""))
     assert len(tags) <= 5, f"해시태그 {len(tags)}개(5개 이하)"
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}(-v\d+)?", d.get("id","")), "id는 YYYY-MM-DD"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}(-kr)?(-v\d+)?", d.get("id","")), "id는 YYYY-MM-DD"
 
 def main(path):
     d = json.load(open(path, encoding="utf-8")); check(d)

@@ -4,6 +4,10 @@ import { Owl, Kim, INK, star } from "./chars.jsx";
 export const W = 1080, H = 1350;
 export const FONT = "'Jua', 'Noto Sans KR', sans-serif";
 
+export const themeFor = (key, market) => {
+  const t = THEMES[key] || THEMES.flat;
+  return market === "kr" ? { ...t, chip: `퇴근길 국장 · ${t.name.replace("장", "")}`, dusk: true } : t;
+};
 export const THEMES = {
   bull: { key: "bull", name: "상승장", bg: "#FFF0F0", point: "#E53935", chip: "상승장 브리핑", trend: "up" },
   bear: { key: "bear", name: "하락장", bg: "#EEF6FF", point: "#1E88E5", chip: "하락장 브리핑", trend: "down" },
@@ -123,7 +127,7 @@ export function layoutCut(cut, theme, ticker, idx, total, asof) {
     cx += sw;
     if (i < segs.length - 1) dividers.push(cx);
   });
-  texts.push({ t: "밤새미 & 김출근의 미장 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
+  texts.push({ t: "밤새미 & 김출근의 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
 
   return { texts, highlights, bubbles, chars, chipW, pgW, dividers };
 }
@@ -136,7 +140,7 @@ export const TREND = {
 
 
 /* ---------- 장소 배경 (연한 선화) ---------- */
-export const BG_LIST = [["none", "없음"], ["subway", "출근길 지하철"], ["office", "사무실"], ["bedroom", "새벽 침실"], ["cafe", "카페"], ["rain", "비 오는 거리"]];
+export const BG_LIST = [["none", "없음"], ["subway", "출근길 지하철"], ["office", "사무실"], ["bedroom", "새벽 침실"], ["cafe", "카페"], ["rain", "비 오는 거리"], ["night_subway", "퇴근길 지하철(저녁)"], ["dusk_street", "노을 진 퇴근길"]];
 const BG_AUTO = { subway_blank: "subway", office_peek: "office", lunch: "office", laptop: "office", bed_shock: "bedroom", blanket_hide: "bedroom", sleepy: "bedroom", coffee: "cafe", umbrella: "rain", crying: "rain" };
 export function resolveBg(cut) {
   const b = cut.bg || "none";
@@ -207,6 +211,37 @@ function Backdrop({ kind, P }) {
       {[[200, 1180, 120], [820, 1176, 150]].map(([x, y, r], i) => <ellipse key={i} cx={x} cy={y} rx={r} ry={14} fill="#BFE0F7" opacity={0.6} />)}
     </g>
   );
+  if (kind === "night_subway") return (
+    <g>
+      <rect x={0} y={560} width={W} height={640} fill="#fff" opacity={0.3} />
+      <path d="M0 600 L1080 600" {...BS} strokeWidth={10} />
+      {[150, 330, 750, 930].map((x) => <g key={x}><path d={`M${x} 600 L${x} 640`} {...BS} /><circle cx={x} cy={662} r={22} {...BS} /></g>)}
+      {[60, 400, 740].map((x) => (
+        <g key={x}>
+          <rect x={x} y={700} width={280} height={180} rx={36} {...BL} fill="#2E3358" fillOpacity={0.75} />
+          {[0, 1, 2, 3, 4, 5].map((k) => <rect key={k} x={x + 30 + k * 40} y={790 - ((k * 37) % 50)} width={22} height={90 - ((k * 37) % 50)} fill="#4A5080" />)}
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <circle key={k} cx={x + 40 + ((k * 61) % 210)} cy={730 + ((k * 23) % 60)} r={4} fill="#FFE9A8" />)}
+        </g>
+      ))}
+      <rect x={40} y={1010} width={1000} height={70} rx={30} {...BL} fill={P} fillOpacity={0.12} />
+      <path d="M40 600 L40 1190 M1040 600 L1040 1190" {...BS} strokeWidth={8} />
+      <path d="M0 1192 L1080 1192" {...BS} />
+    </g>
+  );
+  if (kind === "dusk_street") return (
+    <g>
+      <rect x={0} y={560} width={W} height={640} fill="#FFB38A" opacity={0.18} />
+      <circle cx={540} cy={900} r={150} fill="#FF9E6B" opacity={0.35} />
+      {[[30, 720, 150, 470], [190, 640, 120, 550], [320, 780, 110, 410], [650, 700, 130, 490], [790, 620, 140, 570], [940, 760, 120, 430]].map(([x, y, w, h], i) => (
+        <g key={i}>
+          <rect x={x} y={y} width={w} height={h} {...BL} fill="#8C7AA8" fillOpacity={0.28} />
+          {Array.from({ length: 8 }, (_, k) => <rect key={k} x={x + 18 + (k % 3) * (w / 3.4)} y={y + 30 + Math.floor(k / 3) * 70} width={18} height={26} fill="#FFE9A8" opacity={(k + i) % 3 ? 0.9 : 0.25} />)}
+        </g>
+      ))}
+      <path d="M0 1192 L1080 1192" {...BS} />
+      {[160, 920].map((x) => <g key={x}><path d={`M${x} 1190 L${x} 960`} {...BS} strokeWidth={8} /><path d={`M${x} 960 q30 -20 60 0`} {...BS} /><circle cx={x + 60} cy={970} r={12} fill="#FFE9A8" /></g>)}
+    </g>
+  );
   return null;
 }
 
@@ -223,6 +258,10 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
       </defs>
       <rect width={W} height={H} fill={theme.bg} />
       <rect width={W} height={H} fill={`url(#dots-${id})`} />
+      {theme.dusk && (<>
+        <defs><linearGradient id={`dusk-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF9E6B" stopOpacity="0.28" /><stop offset="0.55" stopColor="#FFC7A1" stopOpacity="0.12" /><stop offset="1" stopColor="#FFC7A1" stopOpacity="0" /></linearGradient></defs>
+        <rect width={W} height={H} fill={`url(#dusk-${id})`} />
+      </>)}
       {bgKind === "none" && <path d={TREND[theme.trend]} fill="none" stroke={P} strokeWidth="18" strokeLinejoin="round" strokeLinecap="round" opacity="0.12" />}
       {bgKind === "none" ? <circle cx={W / 2} cy={930} r={390} fill="#fff" opacity="0.55" /> : <Backdrop kind={bgKind} P={P} />}
       <ellipse cx={W / 2} cy={1196} rx={cut.cast === "both" ? 460 : 300} ry={24} fill={P} opacity="0.13" />
@@ -270,7 +309,7 @@ export function CutSVG({ cut, theme, ticker, idx, total, id, asof }) {
 
 /* ---------- 정보 카드 (숫자 정리 / 오늘 일정) ---------- */
 export const CARD_DEFAULT = {
-  numbers: { on: true, title: "오늘의 숫자 정리", text: "" },
+  numbers: { on: true, title: "오늘의 지수 정리", text: "" },
   schedule: { on: false, title: "오늘 밤 체크할 일정", text: "" },
 };
 export const parseRows = (text, n) =>
@@ -283,11 +322,18 @@ export function buildSlides(cuts, cards) {
   if (cards && cards.schedule && cards.schedule.on) out.push({ kind: "schedule", card: cards.schedule });
   return out;
 }
+// 지수·가격 값은 소수점 없이 반올림(퍼센트·bp 같은 변동 칸은 그대로)
+export const noDecimal = (v) => {
+  const m = String(v).trim().match(/^([+-]?)([\d,]+)\.(\d+)(\D*)$/);
+  if (!m || /%|bp/i.test(m[4])) return v;
+  const n = Math.round(parseFloat(m[2].replace(/,/g, "") + "." + m[3]));
+  return m[1] + n.toLocaleString("en-US") + m[4];
+};
 const chgColor = (v) => (/^[-−▼]/.test(v) ? "#1E88E5" : /^[+▲]/.test(v) ? "#E53935" : "#8A817C");
 
 export function layoutCard(kind, card, theme, idx, total, asof) {
   const texts = [], rects = [], lines = [];
-  const chip = kind === "numbers" ? "숫자 정리" : "오늘 일정";
+  const chip = kind === "numbers" ? "지수 정리" : "오늘 일정";
   const chipW = est(chip, 28) + 52;
   texts.push({ t: chip, x: 56 + chipW / 2, y: 74, fs: 28, fill: "#fff" });
   const pg = `${idx + 1}/${total}`, pgW = est(pg, 30) + 48;
@@ -307,13 +353,17 @@ export function layoutCard(kind, card, theme, idx, total, asof) {
     if (kind === "numbers") {
       const lf = fit(r[0], 330, [fs, fs - 6, fs - 12], 1).fs;
       texts.push({ t: r[0], x: 120, y: cy, fs: lf, fill: INK, anchor: "start" });
-      const vf = fit(r[1], 280, [fs, fs - 6, fs - 12], 1).fs;
-      texts.push({ t: r[1], x: 740, y: cy, fs: vf, fill: INK, anchor: "end" });
+      let cw = 0;
       if (r[2]) {
-        const cf = Math.min(fs - 4, 38), cw = Math.max(150, est(r[2], cf) + 40);
+        const cf = Math.min(fs - 4, 38);
+        cw = Math.max(150, est(r[2], cf) + 40);
         rects.push({ x: 960 - cw, y: cy - cf * 0.8, w: cw, h: cf * 1.6, fill: chgColor(r[2]) });
         texts.push({ t: r[2], x: 960 - cw / 2, y: cy, fs: cf, fill: "#fff" });
       }
+      const vx = Math.min(740, 960 - cw - 24);
+      r[1] = noDecimal(r[1]);
+      const vf = fit(r[1], Math.max(120, vx - 470), [fs, fs - 6, fs - 12, fs - 18], 1).fs;
+      texts.push({ t: r[1], x: vx, y: cy, fs: vf, fill: INK, anchor: "end" });
     } else {
       const tf2 = Math.min(fs - 4, 36), tw2 = Math.max(150, est(r[0], tf2) + 40);
       rects.push({ x: 110, y: cy - tf2 * 0.8, w: tw2, h: tf2 * 1.6, fill: theme.point });
@@ -323,7 +373,7 @@ export function layoutCard(kind, card, theme, idx, total, asof) {
     }
   });
   if (!rows.length) texts.push({ t: kind === "numbers" ? "라벨 | 값 | 변동 형식으로 입력하세요" : "시간 | 내용 형식으로 입력하세요", x: W / 2, y: top + panelH / 2, fs: 36, fill: INK, op: 0.4 });
-  texts.push({ t: "밤새미 & 김출근의 미장 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
+  texts.push({ t: "밤새미 & 김출근의 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
   return { texts, rects, lines, highlights, chipW, pgW, top, panelH };
 }
 
@@ -337,6 +387,10 @@ export function CardSVG({ kind, card, theme, idx, total, id, asof }) {
       </defs>
       <rect width={W} height={H} fill={theme.bg} />
       <rect width={W} height={H} fill={`url(#dots-${id})`} />
+      {theme.dusk && (<>
+        <defs><linearGradient id={`dusk-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF9E6B" stopOpacity="0.28" /><stop offset="0.55" stopColor="#FFC7A1" stopOpacity="0.12" /><stop offset="1" stopColor="#FFC7A1" stopOpacity="0" /></linearGradient></defs>
+        <rect width={W} height={H} fill={`url(#dusk-${id})`} />
+      </>)}
       <rect x={56} y={46} width={lay.chipW} height={56} rx={28} fill={P} />
       <rect x={W - 56 - lay.pgW} y={46} width={lay.pgW} height={56} rx={28} fill="#fff" stroke={INK} strokeWidth="4" />
       {lay.highlights.map((h, i) => <rect key={i} x={h.x} y={h.y} width={h.w} height={h.h} rx={10} fill={P} opacity="0.26" />)}

@@ -17,6 +17,7 @@ function normalizeScript(j) {
     id: str(j.id, 40) || str(j.date, 40),
     name: "오늘 자동 대본 · " + (str(j.date, 20) || "최신"),
     theme: ["bull", "bear", "flat"].includes(j.theme) ? j.theme : "flat",
+    market: j.market === "kr" ? "kr" : "us",
     ticker: str(j.ticker, 160),
     asof: str(j.asof, 80),
     caption: str(j.caption, 2200),
@@ -25,7 +26,7 @@ function normalizeScript(j) {
   };
 }
 
-import { W, H, FONT, THEMES, est, wrap, fit, clamp, layoutCut, CutSVG, SlideSVG, slideLayout, buildSlides, CARD_DEFAULT, cardsFromJson, BG_LIST } from "./cut.jsx";
+import { W, H, FONT, THEMES, est, wrap, fit, clamp, layoutCut, CutSVG, SlideSVG, slideLayout, buildSlides, CARD_DEFAULT, cardsFromJson, BG_LIST, themeFor } from "./cut.jsx";
 const SAMPLE_OLD = [
   {
     title: "실적 역대급인데 주가는 -8%?!",
@@ -160,6 +161,7 @@ function App() {
   const [cards, setCards] = useState(saved?.cards || OFF_CARDS);
   const [themeKey, setThemeKey] = useState(saved?.themeKey || SCRIPTS[0].theme);
   const [asof, setAsof] = useState(saved?.asof ?? SCRIPTS[0].asof);
+  const [market, setMarket] = useState(saved?.market || "us");
   const [caption, setCaption] = useState(saved?.caption ?? "");
   const [auto, setAuto] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -170,7 +172,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState(null);
   const scroller = useRef(null);
-  const theme = THEMES[themeKey];
+  const theme = themeFor(themeKey, market);
   const slides = useMemo(() => buildSlides(cuts, cards), [cuts, cards]);
   const total = slides.length;
   const cur = slides[Math.min(active, total - 1)];
@@ -181,11 +183,11 @@ function App() {
   useEffect(() => { getDownloads(); }, []);
   useEffect(() => { if (active > total - 1) setActive(total - 1); }, [total, active]);
   useEffect(() => {
-    try { localStorage.setItem(LS, JSON.stringify({ cuts, cards, themeKey, ticker, mode, asof, caption, lastAuto: lastAuto.current })); } catch (e) {}
-  }, [cuts, cards, themeKey, ticker, mode, asof, caption]);
+    try { localStorage.setItem(LS, JSON.stringify({ cuts, cards, themeKey, market, ticker, mode, asof, caption, lastAuto: lastAuto.current })); } catch (e) {}
+  }, [cuts, cards, themeKey, market, ticker, mode, asof, caption]);
 
   const applyScript = useCallback((sc) => {
-    setCuts(sc.cuts); setCards(sc.cards || OFF_CARDS); setThemeKey(sc.theme); setTicker(sc.ticker); setAsof(sc.asof); setCaption(sc.caption || "");
+    setCuts(sc.cuts); setCards(sc.cards || OFF_CARDS); setThemeKey(sc.theme); setMarket(sc.market || "us"); setTicker(sc.ticker); setAsof(sc.asof); setCaption(sc.caption || "");
   }, []);
 
   useEffect(() => {
@@ -289,6 +291,10 @@ function App() {
             <h1>미장 시황툰 스튜디오</h1>
             <p>인스타 4:5 · 1080×1350 · 만화 {cuts.length}컷 + 카드 {total - cuts.length}장</p>
           </div>
+        </div>
+        <div className="seg view" role="group" aria-label="시장">
+          <button className={market === "us" ? "on" : ""} onClick={() => setMarket("us")}>아침 미장</button>
+          <button className={market === "kr" ? "on" : ""} onClick={() => setMarket("kr")}>퇴근길 국장</button>
         </div>
         <div className="seg" role="group" aria-label="시장 분위기">
           {Object.values(THEMES).map((t) => (
