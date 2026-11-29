@@ -2,6 +2,8 @@ import React from "react";
 
 /* ---------- 공통 스타일 ---------- */
 export const INK = "#2D2424";
+// 릴스용 부위 애니메이션 플래그(render.html?anim=blink,talk,alt). 캐러셀에서는 모두 꺼짐
+export const ANIM = { blink: false, talk: false, alt: false };
 const L = { stroke: INK, strokeWidth: 5, strokeLinecap: "round", strokeLinejoin: "round" };
 const LN = { ...L, fill: "none" };
 const CHEEK = "#FF9FB2";
@@ -140,7 +142,7 @@ const OEYE = [[188, 282], [312, 282]];
 const LEAF = "M0 0 C -40 22 -44 92 -6 128 C 34 96 38 24 0 0 Z";
 
 const Wing = ({ x, y, r }) => (
-  <g transform={`translate(${x} ${y}) rotate(${r})`}>
+  <g transform={`translate(${x} ${y}) rotate(${r + (ANIM.alt ? (x < 250 ? 14 : -14) : 0)})`}>
     <path d={LEAF} fill={OWL.wing} {...L} />
     <path d="M-6 44 Q2 66 -8 92" stroke={INK} strokeWidth={4} fill="none" strokeLinecap="round" opacity={0.45} />
   </g>
@@ -172,9 +174,12 @@ const DarkCircles = ({ heavy }) => (
   </g>
 );
 
+const OWL_BLINKABLE = new Set([undefined, "normal", "bright", "tired", "calm", "wink"]);
 const OwlEyes = ({ type }) => (
   <g>
     {OEYE.map(([x, y], i) => {
+      if (ANIM.blink && OWL_BLINKABLE.has(type))
+        return <path key={i} d={`M${x - 30} ${y + 4} Q${x} ${y + 16} ${x + 30} ${y + 4}`} {...LN} strokeWidth={7} />;
       if (type === "star")
         return (
           <g key={i}>
@@ -244,6 +249,15 @@ const OwlEyes = ({ type }) => (
 );
 
 const Beak = ({ type }) => {
+  if (ANIM.talk) {   // 말할 때: 닫힌 부리 ↔ 벌린 부리
+    if (type === "happy" || type === "shock") return <path d="M233 318 L250 305 L267 318 L250 348 Z" fill={OWL.beak} {...L} />;
+    return (
+      <g>
+        <path d="M234 318 Q250 360 266 318 Z" fill="#5B2C2C" {...L} />
+        <path d="M232 318 L250 304 L268 318 Z" fill={OWL.beak} {...L} />
+      </g>
+    );
+  }
   if (type === "shock")
     return (
       <g>
@@ -615,7 +629,7 @@ const ANTENNA = {
 const Antennae = ({ type }) => (
   <g>
     {ANTENNA[type].map(([d, x, y], i) => (
-      <g key={i}>
+      <g key={i} transform={ANIM.alt ? `rotate(${i ? 9 : -9} ${i ? 292 : 208} 132)` : undefined}>
         <path d={d} {...LN} />
         <circle cx={x} cy={y} r={13} fill={ANT.dark} {...L} strokeWidth={4} />
       </g>
@@ -631,9 +645,12 @@ const Head = () => (
   </g>
 );
 
+const KIM_BLINKABLE = new Set([undefined, "dot", "wide", "up", "side", "teary"]);
 const KimEyes = ({ type }) => (
   <g>
     {KEYE.map(([x, y], i) => {
+      if (ANIM.blink && KIM_BLINKABLE.has(type))
+        return <path key={i} d={`M${x - 18} ${y + 2} Q${x} ${y + 12} ${x + 18} ${y + 2}`} {...LN} strokeWidth={6} />;
       if (type === "wide")
         return (
           <g key={i}>
@@ -693,6 +710,15 @@ const KimEyes = ({ type }) => (
 );
 
 const KimMouth = ({ type }) => {
+  if (ANIM.talk) {   // 말할 때: 크게 벌린 입은 작게, 다문 입은 벌림
+    if (["shock", "grin", "wail", "fierce"].includes(type)) return <path d="M226 300 Q250 318 274 300" {...LN} strokeWidth={6} />;
+    return (
+      <g>
+        <ellipse cx={250} cy={304} rx={16} ry={14} fill="#5B2C2C" {...L} />
+        <ellipse cx={250} cy={313} rx={8} ry={4} fill="#FF8FA3" />
+      </g>
+    );
+  }
   if (type === "shock")
     return (
       <g>

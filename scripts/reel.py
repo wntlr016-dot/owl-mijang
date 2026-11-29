@@ -81,9 +81,10 @@ def main(path, out=None):
         inputs.extend(["-framerate", str(FPS), "-loop", "1", "-t", f"{dur:.2f}", "-i", png]); k += 1
         return k - 1
 
-    def shot(lay, i, png):
-        shot_png = os.path.join(tmp, f"{i}-{lay}.png")
-        shoot(f"file://{rdir}/render.html?i={i}&layer={lay}", shot_png, 1350)
+    def shot(lay, i, png, extra=""):
+        tag = extra.replace("&", "_").replace("=", "").replace(",", "")
+        shot_png = os.path.join(tmp, f"{i}-{lay}{tag}.png")
+        shoot(f"file://{rdir}/render.html?i={i}&layer={lay}{extra}", shot_png, 1350)
         return shot_png
 
     for i in range(n):
@@ -111,6 +112,11 @@ def main(path, out=None):
                 L["phone"] = add(shot("phone", i, None), dur)
             for w in whos:
                 L["c-" + w] = add(shot("c-" + w, i, None), dur)
+                # 부위 애니메이션 변형: 눈 깜빡임 / 입 벙긋 / 날개·더듬이 / 입+날개, 바뀌기 전 표정
+                for v, ex in (("blink", "&anim=blink"), ("talk", "&anim=talk"), ("alt", "&anim=alt"), ("ta", "&anim=talk,alt")):
+                    L[f"c-{w}-{v}"] = add(shot("c-" + w, i, None, ex), dur)
+                if c[w].get("from"):
+                    L[f"c-{w}-from"] = add(shot("c-" + w, i, None, "&from=1"), dur)
             for w in talk:
                 L["b-" + w] = add(shot("b-" + w, i, None), dur)
             if c.get("sfx"):
@@ -119,10 +125,11 @@ def main(path, out=None):
 
             chain = [f"[{L['base']}]format=rgba[a{i}_0]"]; last = f"a{i}_0"; m = 0
 
-            def over(src, x="0", y="0"):
+            def over(src, x="0", y="0", enable=None):
                 nonlocal last, m
                 m += 1
-                chain.append(f"[{last}][{src}]overlay=x='{x}':y='{y}':eval=frame[a{i}_{m}]")
+                en = f":enable='{enable}'" if enable else ""
+                chain.append(f"[{last}][{src}]overlay=x='{x}':y='{y}':eval=frame{en}[a{i}_{m}]")
                 last = f"a{i}_{m}"
 
             # 집중선·감정 배경: 살짝 숨쉬듯 커졌다 작아짐
@@ -137,13 +144,43 @@ def main(path, out=None):
             if "phone" in L:
                 chain.append(f"[{L['phone']}]format=rgba[ph{i}]")
                 over(f"ph{i}", "0", "if(lt(t,0.5),600*pow(1-t/0.5,2),0)")
-            # 캐릭터: 침묵 컷은 멈춤, 그 외 살랑살랑
+            # 캐릭터: 침묵 컷은 멈춤, 그 외 살랑살랑 + 부위 애니메이션(깜빡·벙긋·파닥)과 표정 바뀜
             for w in whos:
                 amp, per, ph = (7, 1.7, 0.0) if w == "owl" else (11, 0.95, 0.6)
                 if silent:
                     amp = 0
-                chain.append(f"[{L['c-' + w]}]format=rgba[ch{i}{w}]")
-                over(f"ch{i}{w}", "0", f"{amp}*sin(2*PI*(t/{per}+{ph}))")
+                y = f"{amp}*sin(2*PI*(t/{per}+{ph}))"
+                me = oth = None
+                for j, ww in enumerate(talk):
+                    at = 0.6 if sh == "phone" else (OWL_AT if j == 0 else KIM_AT)
+                    if ww == w: me = at
+                    else: oth = at
+                if me is not None:
+                    tl = min(1.8, 0.35 + 0.045 * len(c[w]["line"].replace("\n", "")))
+                    M = f"between(t,{me},{me + tl})*eq(mod(floor((t-{me})/0.13),2),0)"
+                    LB = f"between(t,{me},{me + tl})*eq(mod(floor((t-{me})/0.3),2),1)"
+                else:
+                    M, LB = "0", "0"
+                if c[w]["expr"] in ("celebrate", "happy", "side_happy", "fire_buy", "back_wave"):
+                    LB = f"gt({LB}+eq(mod(floor(t/0.35),2),1),0)"
+                has_from = f"c-{w}-from" in L
+                chg = me if me is not None else ((oth + 0.9) if oth is not None else 1.0)
+                F = f"lt(t,{chg})" if has_from else "0"
+                B = f"lt(mod(t+{0.0 if w == 'owl' else 1.3},3.1),0.12)"
+                nf, nm, nl = f"(1-{F})", f"(1-({M}))", f"(1-({LB}))"
+                states = {
+                    "": f"{nf}*{nm}*{nl}*(1-{B})",
+                    "-talk": f"{nf}*({M})*{nl}",
+                    "-ta": f"{nf}*({M})*({LB})",
+                    "-alt": f"{nf}*{nm}*({LB})",
+                    "-blink": f"{nf}*{nm}*{nl}*{B}",
+                }
+                if has_from:
+                    states["-from"] = F
+                for v, en in states.items():
+                    tag = f"ch{i}{w}{v.replace('-', '')}"
+                    chain.append(f"[{L['c-' + w + v]}]format=rgba[{tag}]")
+                    over(tag, "0", y, f"gt({en},0)")
             # 말풍선: 모양별 등장
             for j, w in enumerate(talk):
                 at = OWL_AT if j == 0 else KIM_AT

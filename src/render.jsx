@@ -1,9 +1,13 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { themeFor, SlideSVG, buildSlides, cardsFromJson } from "./cut.jsx";
+import { ANIM } from "./chars.jsx";
 const d = window.TODAY;
 const q = new URLSearchParams(location.search);
 const i = +(q.get("i") || 0);
+// 릴스용: 부위 애니메이션(anim=blink,talk,alt), 바뀌기 전 표정(from=1 → cut[who].from)
+(q.get("anim") || "").split(",").filter(Boolean).forEach((k) => { ANIM[k] = true; });
+if (q.get("from") && d.cuts[i]) ["owl", "kim"].forEach((w) => { const c = d.cuts[i][w]; if (c && c.from) c.expr = c.from; });
 const layer = q.get("layer") || "full";
 if (layer !== "full") document.documentElement.style.background = document.body.style.background = "transparent";
 const theme = themeFor(d.theme, d.market);

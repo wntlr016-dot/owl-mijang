@@ -41,6 +41,8 @@ def check(d):
         assert c.get("angle", "eye") in ("eye", "high", "low", "dutch"), f"angle 값: {c.get('angle')}"
         assert c.get("mood") in (None, "gloom", "sparkle", "shock"), f"mood 값: {c.get('mood')}"
         assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
+        for w, S in (("owl", OWL), ("kim", KIM)):
+            assert c[w].get("from") in (None, *S), f"{w}.from 표정 키: {c[w].get('from')}"
     cards = d.get("cards") or {}
     for k, n in (("numbers", 3), ("schedule", 2)):
         c = cards.get(k)
