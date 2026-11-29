@@ -21,7 +21,7 @@ def chrome():
 
 def slide_count(d):
     cards = d.get("cards") or {}
-    return len(d["cuts"]) + sum(1 for k in ("numbers", "schedule") if cards.get(k) and cards[k].get("rows"))
+    return len(d["cuts"]) + sum(1 for k in ("numbers", "schedule", "summary") if cards.get(k) and cards[k].get("rows"))
 
 def check(d):
     assert d.get("theme") in ("bull","bear","flat"), "theme"
@@ -37,7 +37,7 @@ def check(d):
             assert c[w].get("bubble", "say") in ("say", "shout", "think", "whisper"), f"bubble 값: {c[w].get('bubble')}"
         assert c.get("shot") != "phone" or isinstance(c.get("phone"), dict), "phone 샷은 phone {title, big, sub} 필요"
         assert len(str(c.get("sfx", ""))) <= 8, "sfx(효과 글자)는 8자 이하"
-        assert len(str(c.get("note", ""))) <= 26, "note(정보 박스)는 26자 이하"
+        assert not str(c.get("note", "")).strip(), "note(정보 박스)는 쓰지 않음 — 정보·용어 풀이는 밤새미 대사로, 핵심 사실은 제목에"
         assert c.get("angle", "eye") in ("eye", "high", "low", "dutch"), f"angle 값: {c.get('angle')}"
         assert c.get("mood") in (None, "gloom", "sparkle", "shock"), f"mood 값: {c.get('mood')}"
         assert c["owl"]["expr"] in OWL and c["kim"]["expr"] in KIM, f"표정 키: {c['owl']['expr']}/{c['kim']['expr']}"
@@ -49,6 +49,11 @@ def check(d):
         if c:
             assert isinstance(c.get("rows"), list) and 1 <= len(c["rows"]) <= 8, f"{k}.rows는 1~8줄"
             for r in c["rows"]: assert isinstance(r, list) and len(r) == n, f"{k} 행은 {n}칸: {r}"
+    sm = cards.get("summary")
+    assert sm and isinstance(sm.get("rows"), list) and 3 <= len(sm["rows"]) <= 4, "cards.summary(마지막 정리 글) rows 3~4줄 필요"
+    for r in sm["rows"]:
+        t = r[0] if isinstance(r, list) else r
+        assert isinstance(t, str) and 6 <= len(t) <= 36, f"정리 글 한 줄은 6~36자: {t}"
     assert slide_count(d) <= 10, "전체 장 수는 10장 이하(인스타 캐러셀 한도)"
     tags = re.findall(r"#\S+", d.get("caption",""))
     assert len(tags) <= 5, f"해시태그 {len(tags)}개(5개 이하)"

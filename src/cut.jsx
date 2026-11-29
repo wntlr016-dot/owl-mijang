@@ -575,6 +575,7 @@ export function buildSlides(cuts, cards) {
   const out = cuts.map((c, i) => ({ kind: "cut", cut: c, ci: i }));
   if (cards && cards.numbers && cards.numbers.on) out.push({ kind: "numbers", card: cards.numbers });
   if (cards && cards.schedule && cards.schedule.on) out.push({ kind: "schedule", card: cards.schedule });
+  if (cards && cards.summary && cards.summary.on) out.push({ kind: "summary", card: cards.summary });
   return out;
 }
 // 지수·가격 값은 소수점 없이 반올림(퍼센트·bp 같은 변동 칸은 그대로)
@@ -588,7 +589,7 @@ const chgColor = (v) => (/^[-−▼]/.test(v) ? "#1E88E5" : /^[+▲]/.test(v) ? 
 
 export function layoutCard(kind, card, theme, idx, total, asof) {
   const texts = [], rects = [], lines = [];
-  const chip = kind === "numbers" ? "지수 정리" : /이번 주/.test(card.title || "") ? "이번 주 일정" : "오늘 일정";
+  const chip = kind === "summary" ? "한눈에 정리" : kind === "numbers" ? "지수 정리" : /이번 주/.test(card.title || "") ? "이번 주 일정" : "오늘 일정";
   const chipW = est(chip, 28) + 52;
   texts.push({ t: chip, x: 56 + chipW / 2, y: 74, fs: 28, fill: "#fff" });
   const pg = `${idx + 1}/${total}`, pgW = est(pg, 30) + 48;
@@ -597,6 +598,21 @@ export function layoutCard(kind, card, theme, idx, total, asof) {
   const tw = est(tf.lines[0], tf.fs);
   texts.push({ t: tf.lines[0], x: W / 2, y: 180, fs: tf.fs, fill: INK, role: "title" });
   const highlights = [{ x: W / 2 - tw / 2 - 14, y: 180 + tf.fs * 0.14, w: tw + 28, h: tf.fs * 0.34 }];
+  if (kind === "summary") {
+    // 정리 글: 번호 동그라미 + 1~2줄 문장
+    const items = parseRows(card.text, 1).map((r) => r[0]).slice(0, 4);
+    const top = 290, panelH = 830, gap = (panelH - 60) / Math.max(3, items.length);
+    items.forEach((t, i) => {
+      const cy = top + 30 + gap * (i + 0.5);
+      if (i) lines.push(top + 30 + gap * i);
+      rects.push({ x: 104, y: cy - 34, w: 68, h: 68, fill: theme.point, num: i + 1 });
+      texts.push({ t: String(i + 1), x: 138, y: cy, fs: 40, fill: "#fff", role: "pill" });
+      const f = fit(t, 740, [42, 38, 34], 2);
+      f.lines.forEach((ln, k) => texts.push({ t: ln, x: 200, y: cy + (k - (f.lines.length - 1) / 2) * f.fs * 1.32, fs: f.fs, fill: INK, anchor: "start", role: "summary" }));
+    });
+    texts.push({ t: "밤새미 & 김출근의 시황툰" + (asof ? " · " + asof : ""), x: W / 2, y: 1323, fs: 22, fill: INK, op: 0.45 });
+    return { texts, rects, lines, highlights, chipW, pgW, top, panelH };
+  }
   const cols = kind === "numbers" ? 3 : 2;
   const rows = parseRows(card.text, cols);
   const top = 290, panelH = 830;
@@ -653,8 +669,8 @@ export function CardSVG({ kind, card, theme, idx, total, id, asof }) {
       <rect data-panel="1" x={70} y={lay.top} width={924} height={lay.panelH} rx={40} fill="#fff" stroke={INK} strokeWidth="6" />
       {lay.lines.map((y, i) => <path key={i} d={`M110 ${y} L954 ${y}`} stroke={INK} strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" opacity="0.35" />)}
       {lay.rects.map((r, i) => <rect key={i} data-pill="1" x={r.x} y={r.y} width={r.w} height={r.h} rx={r.h / 2} fill={r.fill} />)}
-      <g transform={`translate(${kind === "numbers" ? 870 : 860} 1060) scale(0.36)`}>
-        {kind === "numbers" ? <Owl pose="chart" accent={P} trend={theme.trend} /> : <Kim pose="office_peek" accent={P} trend={theme.trend} />}
+      <g transform={`translate(${kind === "numbers" ? 870 : kind === "summary" ? 850 : 860} 1060) scale(0.36)`}>
+        {kind === "numbers" ? <Owl pose="chart" accent={P} trend={theme.trend} /> : kind === "summary" ? <Owl pose="wink" accent={P} trend={theme.trend} /> : <Kim pose="office_peek" accent={P} trend={theme.trend} />}
       </g>
       {lay.texts.map((t, i) => (
         <text key={i} data-tx="1" data-role={t.role || ""} data-who={t.who || ""} data-seg={t.seg ? t.seg.map((v) => v.toFixed(1)).join(",") : ""} x={t.x} y={t.y} fontSize={t.fs} fill={t.fill} opacity={t.op ?? 1} textAnchor={t.anchor || "middle"} dominantBaseline="central" fontFamily={FONT}>{t.t}</text>
@@ -676,5 +692,6 @@ export function cardsFromJson(c) {
   return {
     numbers: { on: !!(n && Array.isArray(n.rows) && n.rows.length), title: (n && n.title) || CARD_DEFAULT.numbers.title, text: rowsToText(n && n.rows) },
     schedule: { on: !!(s && Array.isArray(s.rows) && s.rows.length), title: (s && s.title) || CARD_DEFAULT.schedule.title, text: rowsToText(s && s.rows) },
+    summary: { on: !!(c && c.summary && Array.isArray(c.summary.rows) && c.summary.rows.length), title: (c && c.summary && c.summary.title) || "오늘의 정리", text: rowsToText(c && c.summary && c.summary.rows) },
   };
 }

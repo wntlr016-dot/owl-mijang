@@ -183,6 +183,8 @@ def check_numbers(d, indep=None):
         texts.append((f"{i+1}컷 휴대폰", " ".join(str(ph.get(k, "")) for k in ("title", "big", "sub"))))
         texts.append((f"{i+1}컷 효과 글자", c.get("sfx", "")))
         texts.append((f"{i+1}컷 정보 박스", c.get("note", "")))
+    for r in (((d.get("cards") or {}).get("summary") or {}).get("rows") or []):
+        texts.append(("정리 글", r[0] if isinstance(r, list) else r))
     texts.append(("캡션", d.get("caption", "")))
     texts.append(("릴스 후킹", re.sub(r"<[^>]+>", "", d.get("reel_hook", ""))))
     for where, t in texts:
@@ -404,6 +406,11 @@ def check_variety(d):
     if owl_lines and len(rich) * 2 < len(owl_lines):
         poor = [i for i, _ in owl_lines if i not in rich]
         W.append(f"대사: 밤새미 대사 {len(owl_lines)}개 중 구체적 사실이 든 건 {len(rich)}개뿐({poor}컷) — 숫자·날짜·기관·원인을 대사에")
+    # 제목: 훑어보는 사람을 위해 핵심 사실 하나(숫자·날짜·기관·지표)
+    tl = [(i + 1, c.get("title", "")) for i, c in enumerate(cuts_) if c.get("title", "").strip()]
+    poor_t = [i for i, t in tl if not INFO.search(t)]
+    if tl and len(poor_t) * 2 > len(tl):
+        W.append(f"제목: 핵심 사실이 없는 제목이 많음({poor_t}컷) — 예) '자사주 한도 완화, 24일부터'")
     # 말과 그림 중복: 같은 숫자를 대사와 정보 박스(휴대폰)에 두 번 쓰지 않기
     for i, c in enumerate(cuts_):
         said = set()

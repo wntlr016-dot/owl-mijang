@@ -18,7 +18,8 @@ from render import chrome, check, slide_count  # noqa: E402
 
 FPS = 30
 CW, CH, CX, CY = 960, 1200, 60, 240          # 릴스 화면 안 만화 위치
-T_SINGLE, T_BOTH, T_CARD, XF = 3.8, 5.0, 5.0, 0.35
+T_SINGLE, T_BOTH, T_CARD, XF = 3.8, 5.0, 3.0, 0.3
+READ = 15.0                                    # 초당 읽는 글자 수(한글)
 OWL_AT, KIM_AT = 0.35, 2.1                   # 말풍선 등장 시각
 
 FRAME_HTML = """<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts/jua.css">
@@ -69,7 +70,7 @@ def main(path, out=None):
             .replace("__BW__", str(min(110, (760 - 10 * (n - 1)) // n)))
             .replace("__CHIP__", f"밤새미의 주말 브리핑 · {d['date']}" if d.get("market") == "wk" else f"밤새미의 1분 {'국장' if kr else '미장'} · {d['date']}")
             .replace("__HOOK__", hook_html(d))
-            .replace("__END__", "이번 주 일정 📅" if d.get("market") == "wk" else ("오늘의 국장 지수 📊" if kr else "오늘의 지수 정리 📊")))
+            .replace("__END__", "한눈에 정리 ✅"))
     shutil.copytree(os.path.join(rdir, "fonts"), os.path.join(tmp, "fonts"))
     open(os.path.join(tmp, "frame.html"), "w", encoding="utf-8").write(html)
 
@@ -96,11 +97,19 @@ def main(path, out=None):
             talk = [w for w in whos if c[w]["line"].strip()]
             silent = not talk
             # 컷 길이: 침묵 컷은 짧게 멈춤, 클로즈업·휴대폰은 펀치를 느낄 시간
-            dur = 2.6 if silent else (T_BOTH if len(talk) == 2 else T_SINGLE)
+            # 컷 길이: 대사 글자 수로 계산(읽는 데 필요한 만큼만)
+            ats, t0 = [], (0.6 if sh == "phone" else 0.3)
+            for j, w in enumerate(talk):
+                ats.append(t0)
+                n_ch = len(c[w]["line"].replace("\n", "").replace(" ", ""))
+                t0 = t0 + min(2.4, max(1.0, 0.3 + n_ch / READ))
+            if silent:
+                dur = 1.8
+            else:
+                last_n = len(c[talk[-1]]["line"].replace("\n", "").replace(" ", ""))
+                dur = min(4.6, max(2.3, ats[-1] + 0.6 + last_n / READ))
             if sh in ("close", "phone") and not silent:
-                dur += 0.4
-            if c.get("note"):
-                dur += 0.3
+                dur += 0.2
             special = sh in ("close", "phone") or c.get("mood")
             base_png = shot("base", i, None)
             L = {"base": add(base_png, dur), "tick": add(base_png, dur)}
@@ -152,7 +161,7 @@ def main(path, out=None):
                 y = f"{amp}*sin(2*PI*(t/{per}+{ph}))"
                 me = oth = None
                 for j, ww in enumerate(talk):
-                    at = 0.6 if sh == "phone" else (OWL_AT if j == 0 else KIM_AT)
+                    at = ats[j]
                     if ww == w: me = at
                     else: oth = at
                 if me is not None:
@@ -183,7 +192,7 @@ def main(path, out=None):
                     over(tag, "0", y, f"gt({en},0)")
             # 말풍선: 모양별 등장
             for j, w in enumerate(talk):
-                at = OWL_AT if j == 0 else KIM_AT
+                at = ats[j]
                 if sh == "phone":
                     at = 0.6
                 style = c[w].get("bubble", "say")
@@ -216,7 +225,7 @@ def main(path, out=None):
             if sh == "close": ev.append((0.0, "thud", 1.0))
             if c.get("mood") == "sparkle": ev.append((0.2, "sparkle", 0.7))
             for j, w in enumerate(talk):
-                at = 0.6 if sh == "phone" else (OWL_AT if j == 0 else KIM_AT)
+                at = ats[j]
                 style = c[w].get("bubble", "say")
                 ev.append((at, {"shout": "boing", "think": "mong", "whisper": "shh"}.get(style, "pop"), 0.9 if style == "shout" else 0.6))
             if c.get("sfx"):
@@ -224,7 +233,10 @@ def main(path, out=None):
             cev.append(ev)
             trans.append("hard" if sh == "close" else ("fade" if silent else "slideleft"))
         else:  # 정보 카드: 천천히 확대
+            sm = ((d.get("cards") or {}).get("summary") or {}).get("rows") or []
             dur = T_CARD
+            if i == n - 1 and sm:   # 정리 글: 읽는 시간만큼
+                dur = min(5.0, max(3.0, 1.0 + sum(len(r[0] if isinstance(r, list) else r) for r in sm) / READ))
             png = os.path.join(tmp, f"{i}-card.png"); shoot(f"file://{rdir}/render.html?i={i}", png, 1350)
             ci, fi = add(png, dur), add(frame, dur)
             N = int(dur * FPS)
