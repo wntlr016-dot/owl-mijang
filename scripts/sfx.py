@@ -102,9 +102,61 @@ def sparkle():  # 반짝
 SOUNDS = {k: v for k, v in globals().items() if k in ("pop", "boing", "mong", "shh", "swish", "thud", "ding", "notify", "slideup", "drop", "sparkle")}
 
 
-def mix(events, total, path):
-    """events: [(초, 소리이름, 음량)] → wav 파일"""
+def _note(f, d, decay=6.0, harm=0.25):
+    t = _t(d)
+    s = np.sin(2 * np.pi * f * t) + harm * np.sin(2 * np.pi * 2 * f * t)
+    return s * np.exp(-t * decay) * _env(len(t), 0.004, 0.03)
+
+
+def _add(out, a, x):
+    b = min(len(out), a + len(x))
+    if b > a:
+        out[a:b] += x[: b - a]
+
+
+def bgm(total, bpm=100):
+    """배경음악: 코드로 합성한 가벼운 로파이풍 반주(저작권 걱정 없음). C-G-Am-F 진행."""
+    n = int(SR * total)
+    out = np.zeros(n + SR)
+    beat = 60.0 / bpm
+    bar = beat * 4
+    chords = [(261.63, 329.63, 392.0), (196.0, 246.94, 293.66), (220.0, 261.63, 329.63), (174.61, 220.0, 261.63)]
+    k = 0
+    while k * bar < total:
+        ch = chords[k % 4]
+        i0 = int(SR * k * bar)
+        # 패드: 부드럽게 깔리는 화음
+        t = _t(bar)
+        pad = sum(np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 0.5 * t) for f in ch) / 3
+        pad *= _env(len(t), 0.25, 0.3) * 0.10
+        _add(out, i0, pad)
+        # 아르페지오: 8분음표로 화음을 한 옥타브 위에서 톡톡
+        seq = [ch[0], ch[1], ch[2], ch[1] * 2, ch[2], ch[1], ch[0] * 2, ch[2]]
+        for s_i, f in enumerate(seq):
+            p = _note(f * 2, beat * 0.5, 9.0) * 0.07
+            _add(out, i0 + int(SR * s_i * beat * 0.5), p)
+        # 킥(1·3박), 하이햇(엇박)
+        for b_i in range(4):
+            a = i0 + int(SR * b_i * beat)
+            if b_i in (0, 2):
+                tt = _t(0.25); kk = np.sin(2 * np.pi * (110 - 70 * tt / 0.25) * tt) * np.exp(-tt * 14) * 0.22
+                _add(out, a, kk)
+            h = np.diff(_noise(0.05), prepend=0) * np.exp(-_t(0.05) * 70) * 0.03
+            _add(out, a + int(SR * beat * 0.5), h)
+        k += 1
+    out = out[:n]
+    fi, fo = int(SR * 0.3), int(SR * 1.0)
+    out[:fi] *= np.linspace(0, 1, fi)
+    if n > fo: out[-fo:] *= np.linspace(1, 0, fo)
+    return out
+
+
+def mix(events, total, path, music=True):
+    """events: [(초, 소리이름, 음량)] → wav 파일 (music=True면 배경음악을 밑에 깜)"""
     buf = np.zeros(int(SR * (total + 1.0)))
+    if music:
+        m = bgm(total)
+        buf[: len(m)] += m
     cache = {}
     for t, name, g in events:
         if name not in SOUNDS or t < 0 or t > total:

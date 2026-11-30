@@ -7,6 +7,8 @@
 - 정보 박스는 옆에서 들어오고, 휴대폰은 아래에서 올라오고, 효과 글자는 툭 떨어짐.
 - 클로즈업은 펀치 줌인 + 스매시 컷, 집중선·감정 배경은 숨쉬듯 움직임, 침묵 컷 앞은 페이드.
 - 지수 카드: 천천히 확대
+- 첫 1.2초는 핵심 컷(story.key)을 미리 보여 주는 티저(스크롤 멈추기), 화면은 9:16에 컷을 가로 꽉 차게
+- 릴스는 짧게: 지수 카드는 빼고(캐러셀에만) 정리 카드로 끝냄, 배경음악(합성) 깔기
 사용: python3 scripts/reel.py today.json [--out 경로]
 """
 import json, os, subprocess, sys, shutil, tempfile
@@ -17,22 +19,23 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from render import chrome, check, slide_count  # noqa: E402
 
 FPS = 30
-CW, CH, CX, CY = 960, 1200, 60, 240          # 릴스 화면 안 만화 위치
+CW, CH, CX, CY = 1080, 1350, 0, 330          # 릴스 화면 안 만화 위치(가로 꽉 차게)
 T_SINGLE, T_BOTH, T_CARD, XF = 3.8, 5.0, 3.0, 0.3
-READ = 15.0                                    # 초당 읽는 글자 수(한글)
+READ = 16.0                                    # 초당 읽는 글자 수(한글)
 OWL_AT, KIM_AT = 0.35, 2.1                   # 말풍선 등장 시각
 
 FRAME_HTML = """<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts/jua.css">
 <style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Jua,sans-serif;background:__BG__}
-.top{position:absolute;top:0;left:0;right:0;height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-.chip{background:#2D2424;color:#fff;font-size:34px;padding:10px 28px;border-radius:40px}
-.t{font-size:66px;color:#2D2424;white-space:nowrap}.t b{color:__P__;font-weight:400}
-.bot{position:absolute;top:1478px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:22px}
-.bar{display:flex;gap:10px}.bar i{width:__BW__px;height:12px;border-radius:6px;background:#2D242422}.bar i.on{background:__P__}
+.bar{position:absolute;top:44px;left:0;right:0;display:flex;justify-content:center;gap:10px}.bar i{width:__BW__px;height:10px;border-radius:5px;background:#2D242422}.bar i.on{background:__P__}
+.top{position:absolute;top:70px;left:0;right:0;height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.chip{color:#2D2424aa;font-size:34px}
+.t{font-size:84px;color:#2D2424;white-space:nowrap}.t b{color:__P__;font-weight:400}
+.bot{position:absolute;top:1712px;left:0;right:0;display:flex;justify-content:center}
 .msg{font-size:40px;color:#2D2424}</style></head><body>
-<div class="top"><div class="chip">__CHIP__</div><div class="t">__HOOK__</div></div>
-<div class="bot"><div class="bar" id="bar"></div><div class="msg" id="msg"></div></div>
-<script>{const t=document.querySelector('.t');let f=66;while(t.scrollWidth>1000&&f>36){f-=2;t.style.fontSize=f+'px';}}
+<div class="bar" id="bar"></div>
+<div class="top"><div class="t">__HOOK__</div><div class="chip">__CHIP__</div></div>
+<div class="bot"><div class="msg" id="msg"></div></div>
+<script>{const t=document.querySelector('.t');let f=84;while(t.scrollWidth>1020&&f>40){f-=2;t.style.fontSize=f+'px';}}
 const i=+new URLSearchParams(location.search).get('i'),n=__N__;
 document.getElementById('bar').innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('');
 document.getElementById('msg').textContent=i<n-1?'끝까지 보면 __END__':'저장해 두고 다시 보기 🦉';</script></body></html>"""
@@ -61,8 +64,12 @@ def main(path, out=None):
     rdir = os.path.join(ROOT, "render")
     with open(os.path.join(rdir, "data.js"), "w", encoding="utf-8") as f:
         f.write("window.TODAY=" + json.dumps(d, ensure_ascii=False).replace("<", "\\u003c") + ";")
-    n = slide_count(d)
+    n_all = slide_count(d)
     cuts = d["cuts"]
+    has_sum = bool(((d.get("cards") or {}).get("summary") or {}).get("rows"))
+    # 릴스는 짧게: 정리 카드가 있으면 지수 카드는 빼고(캐러셀에서 보기), 컷 + 정리 카드만
+    seq = list(range(len(cuts))) + ([n_all - 1] if has_sum else list(range(len(cuts), n_all)))
+    n = len(seq)
     tmp = tempfile.mkdtemp(prefix="reel-", dir=rdir)
     bg, P = THEME[d["theme"]]
     kr = d.get("market") == "kr"
@@ -74,7 +81,7 @@ def main(path, out=None):
     shutil.copytree(os.path.join(rdir, "fonts"), os.path.join(tmp, "fonts"))
     open(os.path.join(tmp, "frame.html"), "w", encoding="utf-8").write(html)
 
-    inputs, fc, durs, trans, cev = [], [], [], [], []
+    inputs, fc, durs, trans, cev, segs = [], [], [], [], [], []
     k = 0
 
     def add(png, dur):
@@ -88,8 +95,20 @@ def main(path, out=None):
         shoot(f"file://{rdir}/render.html?i={i}&layer={lay}{extra}", shot_png, 1350)
         return shot_png
 
-    for i in range(n):
-        frame = os.path.join(tmp, f"f{i}.png"); shoot(f"file://{tmp}/frame.html?i={i}", frame, 1920)
+    # 티저: 핵심 컷을 1.2초 먼저 보여 줌(쿵 + 흔들림). 첫 1초에 스크롤을 멈추게 하는 용도
+    key = (d.get("story") or {}).get("key")
+    if isinstance(key, int) and 1 <= key <= len(cuts):
+        TD = 1.2
+        tpng = os.path.join(tmp, "teaser.png"); shoot(f"file://{rdir}/render.html?i={key - 1}", tpng, 1350)
+        tf = os.path.join(tmp, "f-teaser.png"); shoot(f"file://{tmp}/frame.html?i=-1", tf, 1920)
+        ti, tfi = add(tpng, TD), add(tf, TD)
+        Z = "if(lt(t,0.18),1.14-0.14*t/0.18,1+0.02*(t-0.18))"
+        fc.append(f"[{ti}]format=rgba,scale=w='trunc({CW}*{Z}/2)*2':h='trunc({CH}*{Z}/2)*2':eval=frame,crop={CW}:{CH}[tz];"
+                  f"[{tfi}][tz]overlay=x='{CX}+if(lt(t,0.35),12*sin(2*PI*t*22)*(1-t/0.35),0)':y={CY}:eval=frame,format=yuv420p,settb=1/{FPS},setpts=N/{FPS}/TB[steaser]")
+        segs.append("steaser"); durs.append(TD); trans.append("hard"); cev.append([(0.0, "thud", 1.0), (0.05, "pop", 0.5)])
+
+    for pos, i in enumerate(seq):
+        frame = os.path.join(tmp, f"f{i}.png"); shoot(f"file://{tmp}/frame.html?i={pos}", frame, 1920)
         if i < len(cuts):
             c = cuts[i]
             sh = c.get("shot", "medium")
@@ -102,12 +121,12 @@ def main(path, out=None):
             for j, w in enumerate(talk):
                 ats.append(t0)
                 n_ch = len(c[w]["line"].replace("\n", "").replace(" ", ""))
-                t0 = t0 + min(2.4, max(1.0, 0.3 + n_ch / READ))
+                t0 = t0 + min(2.0, max(0.9, 0.2 + n_ch / READ))
             if silent:
-                dur = 1.8
+                dur = 1.5
             else:
                 last_n = len(c[talk[-1]]["line"].replace("\n", "").replace(" ", ""))
-                dur = min(4.6, max(2.3, ats[-1] + 0.6 + last_n / READ))
+                dur = min(4.0, max(2.0, ats[-1] + 0.5 + last_n / READ))
             if sh in ("close", "phone") and not silent:
                 dur += 0.2
             special = sh in ("close", "phone") or c.get("mood")
@@ -235,7 +254,7 @@ def main(path, out=None):
         else:  # 정보 카드: 천천히 확대
             sm = ((d.get("cards") or {}).get("summary") or {}).get("rows") or []
             dur = T_CARD
-            if i == n - 1 and sm:   # 정리 글: 읽는 시간만큼
+            if i == n_all - 1 and sm:   # 정리 글: 읽는 시간만큼
                 dur = min(5.0, max(3.0, 1.0 + sum(len(r[0] if isinstance(r, list) else r) for r in sm) / READ))
             png = os.path.join(tmp, f"{i}-card.png"); shoot(f"file://{rdir}/render.html?i={i}", png, 1350)
             ci, fi = add(png, dur), add(frame, dur)
@@ -244,17 +263,18 @@ def main(path, out=None):
                       f"[{fi}][cut{i}]overlay={CX}:{CY},format=yuv420p,settb=1/{FPS},setpts=N/{FPS}/TB[s{i}]")
             trans.append("slideleft")
             cev.append([(0.3, "ding", 0.8)])
-        durs.append(dur)
+        durs.append(dur); segs.append(f"s{i}")
 
-    prev, off = "s0", 0.0
+    prev, off = segs[0], 0.0
     total = durs[0]
     starts = [0.0]
-    for i in range(1, n):
-        kind = trans[i]
-        xf = 0.04 if kind == "hard" else XF
-        tr = "fade" if kind in ("hard", "fade") else "slideleft"
+    for i in range(1, len(segs)):
+        kind = "hard" if i == 1 and segs[0] == "steaser" else trans[i]
+        # 위쪽 후킹 문구는 고정해 두고 컷만 바뀌어 보이게: 밀기 대신 짧은 페이드
+        xf = 0.04 if kind == "hard" else (XF if kind == "fade" else 0.15)
+        tr = "fade"
         off = total - xf
-        fc.append(f"[{prev}][s{i}]xfade=transition={tr}:duration={xf}:offset={off:.2f}[x{i}]"); prev = f"x{i}"
+        fc.append(f"[{prev}][{segs[i]}]xfade=transition={tr}:duration={xf}:offset={off:.2f}[x{i}]"); prev = f"x{i}"
         total = off + durs[i]
         starts.append(off)
     out = out or os.path.join(ROOT, "posts", d["id"], "reel.mp4")
