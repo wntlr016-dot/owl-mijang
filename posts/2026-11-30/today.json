@@ -1,0 +1,308 @@
+{
+ "id": "2026-11-30",
+ "market": "us",
+ "trade_date": "2026-11-30",
+ "date": "11/30(월)",
+ "theme": "bull",
+ "story": {
+  "line": "기술주가 나스닥을 +1.45% 끌어올린 날, 단톡방은 축제인데 소프트웨어주만 든 김출근은 소외됐다",
+  "frame": "대비형",
+  "key": 6
+ },
+ "ticker": "나스닥 +1.45%  |  S&P500 +0.65%  |  다우 +0.10%",
+ "asof": "미국 11/30(현지) 마감 기준",
+ "reel_hook": "나스닥 <b>+1.45%</b>, 근데 왜 울어?",
+ "caption": "나스닥 +1.45%, 기술주가 끌어올린 월요일 📈\n\n메모리 반도체·AI주 반등에 나스닥 +1.45%, S&P500 +0.65%.\n다우는 +0.10%로 거의 제자리였어요.\n필라델피아 반도체지수 +2.74%, 앤트로픽은 +15.86% 급등.\n반면 소프트웨어주는 약했어요.\n\n끝까지 넘기면 오늘의 지수 정리가 있어요 📊\n출근길 동료한테 공유해 주세요 🦉\n📌 미국 11/30(현지) 마감 기준\n※ 정보 제공용이며 투자 권유가 아닙니다.\n\n#미장 #미국주식 #주식툰 #밤새미 #반도체",
+ "cuts": [
+  {
+   "title": "나스닥 +1.45%, 기술주 반등",
+   "cast": "owl",
+   "shot": "medium",
+   "focus": "owl",
+   "bg": "none",
+   "owl": {
+    "expr": "explain",
+    "line": "후... 나스닥 +1.45%.\n메모리 반도체랑\nAI주가 끌어올렸어."
+   },
+   "kim": {
+    "expr": "question",
+    "line": ""
+   }
+  },
+  {
+   "title": "다우는 +0.10%, 거의 제자리",
+   "cast": "both",
+   "shot": "facing",
+   "focus": "owl",
+   "bg": "none",
+   "owl": {
+    "expr": "side_talk",
+    "line": "다우는\n+0.10%.\n같은 날인데\n온도차가 커."
+   },
+   "kim": {
+    "expr": "question",
+    "line": "왜 이렇게\n차이가\n나는 거야?"
+   }
+  },
+  {
+   "title": "반도체지수 +2.74% 급등",
+   "cast": "both",
+   "shot": "medium",
+   "focus": "owl",
+   "bg": "office",
+   "owl": {
+    "expr": "chart",
+    "line": "나스닥엔\n기술주가 많아.\n반도체지수는\n+2.74%."
+   },
+   "kim": {
+    "expr": "office_peek",
+    "line": "부장님 몰래\n본 차트가\n오늘은 빨개."
+   }
+  },
+  {
+   "title": "앤트로픽 +15.86% 급등",
+   "cast": "kim",
+   "shot": "phone",
+   "focus": "kim",
+   "bg": "none",
+   "phone": {
+    "title": "앤트로픽 종가",
+    "big": "+15.86%",
+    "sub": "상장 후 종가 최고치"
+   },
+   "owl": {
+    "expr": "explain",
+    "line": ""
+   },
+   "kim": {
+    "expr": "group_chat",
+    "line": "단톡방이\n앤트로픽 얘기로\n불났어."
+   }
+  },
+  {
+   "title": "마이크론·브로드컴이 선두",
+   "cast": "both",
+   "shot": "medium",
+   "focus": "owl",
+   "bg": "none",
+   "owl": {
+    "expr": "deadpan",
+    "line": "마이크론,\n브로드컴 같은\n반도체주가\n앞장섰거든."
+   },
+   "kim": {
+    "expr": "nervous",
+    "from": "happy",
+    "line": "근데 난\n소프트웨어\n주만 있어..."
+   }
+  },
+  {
+   "title": "소프트웨어주는 오히려 약세",
+   "cast": "kim",
+   "shot": "close",
+   "focus": "kim",
+   "bg": "none",
+   "mood": "gloom",
+   "owl": {
+    "expr": "explain",
+    "line": ""
+   },
+   "kim": {
+    "expr": "crying",
+    "from": "nervous",
+    "line": "남들 축제에\n나만 초대장이\n없는 기분."
+   }
+  },
+  {
+   "title": "오늘 밤 젠슨 황 하원 출석",
+   "cast": "both",
+   "shot": "full",
+   "focus": "owl",
+   "bg": "subway",
+   "owl": {
+    "expr": "pat",
+    "line": "오늘 밤엔\n젠슨 황이\n美 하원에\n비공개 출석해."
+   },
+   "kim": {
+    "expr": "card_bill",
+    "from": "crying",
+    "line": "난 오늘 밤\n카드값 청문회\n출석이야."
+   }
+  }
+ ],
+ "cards": {
+  "numbers": {
+   "title": "오늘의 지수 정리",
+   "rows": [
+    [
+     "나스닥",
+     "24,479.21",
+     "+1.45%"
+    ],
+    [
+     "S&P500",
+     "7,344.73",
+     "+0.65%"
+    ],
+    [
+     "다우",
+     "50,823.73",
+     "+0.10%"
+    ]
+   ]
+  },
+  "summary": {
+   "title": "오늘의 정리",
+   "rows": [
+    "나스닥 +1.45%, 다우는 +0.10%",
+    "반도체지수 +2.74%, 앤트로픽 +15.86%",
+    "소프트웨어주는 오히려 약세",
+    "오늘 밤 젠슨 황 美 하원 비공개 출석"
+   ]
+  }
+ },
+ "facts": [
+  {
+   "name": "나스닥",
+   "close": "24,479.21",
+   "prev": "24,129.50",
+   "chg": "+1.45%",
+   "sources": [
+    {
+     "title": "AP(WRAL): How major US stock indexes fared Monday 11/30/2026",
+     "url": "https://www.wral.com/news/ap/01d37-how-major-us-stock-indexes-fared-monday-11-30-2026/",
+     "date": "2026-11-30",
+     "close": "24,479.21"
+    },
+    {
+     "title": "스페셜타임스: 뉴욕증시 AI주 강세 이어가…나스닥 1.45% 상승 마감",
+     "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=492270",
+     "date": "2026-11-30",
+     "close": "24,479.21",
+     "chg": "+1.45%"
+    },
+    {
+     "title": "뉴시스(뉴스통): 뉴욕증시, 기술주 강세에 상승 마감…나스닥 1.4%↑",
+     "url": "https://www.newstong.co.kr/view3.aspx?seq=14851092",
+     "date": "2026-11-30",
+     "close": "24,479.21",
+     "chg": "+1.45%"
+    }
+   ]
+  },
+  {
+   "name": "S&P500",
+   "close": "7,344.73",
+   "prev": "7,297.49",
+   "chg": "+0.65%",
+   "sources": [
+    {
+     "title": "AP(WRAL): How major US stock indexes fared Monday 11/30/2026",
+     "url": "https://www.wral.com/news/ap/01d37-how-major-us-stock-indexes-fared-monday-11-30-2026/",
+     "date": "2026-11-30",
+     "close": "7,344.73"
+    },
+    {
+     "title": "스페셜타임스: 뉴욕증시 AI주 강세 이어가…나스닥 1.45% 상승 마감",
+     "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=492270",
+     "date": "2026-11-30",
+     "close": "7,344.73",
+     "chg": "+0.65%"
+    },
+    {
+     "title": "뉴시스(뉴스통): 뉴욕증시, 기술주 강세에 상승 마감",
+     "url": "https://www.newstong.co.kr/view3.aspx?seq=14851092",
+     "date": "2026-11-30",
+     "close": "7,344.73",
+     "chg": "+0.65%"
+    }
+   ]
+  },
+  {
+   "name": "다우",
+   "close": "50,823.73",
+   "prev": "50,774.94",
+   "chg": "+0.10%",
+   "sources": [
+    {
+     "title": "AP(WRAL): How major US stock indexes fared Monday 11/30/2026",
+     "url": "https://www.wral.com/news/ap/01d37-how-major-us-stock-indexes-fared-monday-11-30-2026/",
+     "date": "2026-11-30",
+     "close": "50,823.73"
+    },
+    {
+     "title": "스페셜타임스: 뉴욕증시 AI주 강세 이어가…나스닥 1.45% 상승 마감",
+     "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=492270",
+     "date": "2026-11-30",
+     "close": "50,823.73",
+     "chg": "+0.10%"
+    },
+    {
+     "title": "뉴시스(뉴스통): 뉴욕증시, 기술주 강세에 상승 마감",
+     "url": "https://www.newstong.co.kr/view3.aspx?seq=14851092",
+     "date": "2026-11-30",
+     "close": "50,823.73",
+     "chg": "+0.10%"
+    }
+   ]
+  },
+  {
+   "name": "반도체지수",
+   "chg": "+2.74%",
+   "sources": [
+    {
+     "title": "한국경제TV: 美증시 일제히 상승… 기술주 반등에 나스닥 1.45%↑",
+     "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612010010",
+     "date": "2026-11-30",
+     "chg": "+2.74%"
+    },
+    {
+     "title": "스페셜타임스: 뉴욕증시 AI주 강세 이어가…나스닥 1.45% 상승 마감",
+     "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=492270",
+     "date": "2026-11-30",
+     "chg": "+2.74%"
+    },
+    {
+     "title": "더페어: 뉴욕증시, AI주 반등 상승 마감…나스닥 1.45%↑ (\"2.7% 올랐다\", 소수 첫째 자리 반올림)",
+     "url": "https://www.thefairnews.co.kr/news/articleView.html?idxno=96052",
+     "date": "2026-11-30"
+    }
+   ]
+  },
+  {
+   "name": "앤트로픽",
+   "close": "106.45",
+   "chg": "+15.86%",
+   "sources": [
+    {
+     "title": "한국경제TV: 美증시 일제히 상승… 기술주 반등에 나스닥 1.45%↑",
+     "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612010010",
+     "date": "2026-11-30",
+     "chg": "+15.86%"
+    },
+    {
+     "title": "스페셜타임스: 뉴욕증시 AI주 강세 이어가…나스닥 1.45% 상승 마감",
+     "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=492270",
+     "date": "2026-11-30",
+     "close": "106.45",
+     "chg": "+15.86%"
+    }
+   ]
+  },
+  {
+   "name": "젠슨 황 하원 비공개 출석",
+   "close": "",
+   "sources": [
+    {
+     "title": "한국경제TV: 美증시 일제히 상승… 기술주 반등에 나스닥 1.45%↑",
+     "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612010010",
+     "date": "2026-11-30"
+    },
+    {
+     "title": "Vista Partners: Stock Market Today November 30 2026",
+     "url": "https://vistapglobal.com/stocks-rally-into-month-end-november-30-2026-nasdaq-jumps-1-45-as-ai-trade-rebounds-summit-therapeutics-soars-and-cybersecurity-climbs-on-way-to-jobs-data-ant-eprx-googl-modd-mu-nflx-n/",
+     "date": "2026-11-30"
+    }
+   ]
+  }
+ ]
+}
